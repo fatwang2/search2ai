@@ -148,6 +148,7 @@ export default app;
 | `brave` | ✓ | ✓ | — | `BRAVE_KEY` |
 | `exa` | ✓ | ✓ | ✓ | `EXA_KEY` |
 | `serper` | ✓ | ✓ | — | `SERPER_KEY` |
+| [`monid`](https://docs.monid.ai) | ✓ | — | — | `MONID_API_KEY` |
 | `serpapi` | ✓ | ✓ | — | `SERPAPI_KEY` |
 | `google` | ✓ | 日期排序¹ | — | `GOOGLE_KEY` + `GOOGLE_CX` |
 | `searxng` | ✓ | ✓ | — | `SEARXNG_BASE_URL`，需开启 JSON 输出 |
@@ -160,6 +161,8 @@ export default app;
 | `jina` | — | — | ✓ | `JINA_KEY`，或在 `CRAWL_SERVICE` 中显式列出 `jina` |
 | `firecrawl` | — | — | ✓ | `FIRECRAWL_KEY` 或自托管的 `FIRECRAWL_BASE_URL` |
 | `parallel` | ✓ | — | 需显式开启 | 免 key；把 `parallel` 写进 `SEARCH_SERVICE`，正文抓取再写进 `CRAWL_SERVICE` |
+
+设置 `MONID_API_KEY` 即可通过 Monid 使用 Google 网页搜索。如果显式配置了搜索链，请在 `SEARCH_SERVICE` 中加入 `monid`。
 
 ¹ Google 的 `news` 使用普通搜索的 `sort=date`，并非独立的新闻搜索接口。
 
