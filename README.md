@@ -147,6 +147,7 @@ Configure only the services you want to use. Keys usually come from the provider
 | `tavily` | ✓ | ✓ | ✓ | `TAVILY_KEY` |
 | `brave` | ✓ | ✓ | — | `BRAVE_KEY` |
 | `exa` | ✓ | ✓ | ✓ | `EXA_KEY` |
+| `context` | ✓ | — | — | `CONTEXT_DEV_API_KEY`; Highlights enabled |
 | `serper` | ✓ | ✓ | — | `SERPER_KEY` |
 | [`monid`](https://docs.monid.ai) | ✓ | — | — | `MONID_API_KEY` |
 | `serpapi` | ✓ | ✓ | — | `SERPAPI_KEY` |
@@ -216,6 +217,8 @@ This example also explicitly enables Jina as a fallback for page extraction. Eac
 With `AUTH_KEYS` set, search endpoints and `/mcp` require `Authorization: Bearer <gateway_key>`. `/`, `/v1/health`, and `/openapi.json` remain public. Without it, search endpoints require no authentication. Stdio MCP uses local process configuration and does not pass through HTTP bearer authentication.
 
 A positive `CACHE_TTL` enables in-memory caching by default. On Workers, a KV namespace bound as `CACHE` switches to KV storage, with a minimum cache TTL of 60 seconds. Library users can also inject an implementation of the [`Cache`](src/core/types.ts) interface.
+
+Context provides web search only. Set `CONTEXT_DEV_API_KEY` and optionally `SEARCH_SERVICE=context`; API calls consume Context credits. It requests the selected `max_results` (default 10), returns at most 1,000 Unicode characters per snippet, and bounds decoded responses to 2 MiB. Highlights are enabled; unavailable Highlights use labelled descriptions. Queries are limited to 500 Unicode characters. Strict country, language, domain and date filters return `unsupported` so another configured provider can handle them. Partial or malformed responses fail through the existing warning/fallback contract.
 
 ### Provider differences
 
