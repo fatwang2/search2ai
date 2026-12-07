@@ -9,6 +9,12 @@ export interface ContextOptions {
 }
 
 const name = 'context';
+const statusGuidance: Record<number, string> = {
+  401: 'check CONTEXT_DEV_API_KEY and account access',
+  403: 'check CONTEXT_DEV_API_KEY and account permissions',
+  402: 'Context API credits exhausted; check your account balance',
+  429: 'rate limit exceeded; try again later',
+};
 const resultSchema = z.object({
   results: z.array(z.object({
     title: z.string(),
@@ -52,7 +58,8 @@ export function createContext(opts: ContextOptions): SearchProvider {
       }
       if (!response.ok) {
         await response.body?.cancel().catch(() => undefined);
-        throw new ProviderError(name, codeFromStatus(response.status), `context: HTTP ${response.status}`, response.status);
+        const guidance = statusGuidance[response.status];
+        throw new ProviderError(name, codeFromStatus(response.status), `context: HTTP ${response.status}${guidance ? ` (${guidance})` : ''}`, response.status);
       }
       const reader = response.body?.getReader();
       if (!reader) throw new ProviderError(name, 'upstream', 'context: empty search response');
