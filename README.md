@@ -147,9 +147,7 @@ Configure only the services you want to use. Keys usually come from the provider
 | `tavily` | ✓ | ✓ | ✓ | `TAVILY_KEY` |
 | `brave` | ✓ | ✓ | — | `BRAVE_KEY` |
 | `exa` | ✓ | ✓ | ✓ | `EXA_KEY` |
-| `context` | ✓ | — | — | `CONTEXT_DEV_API_KEY`; Highlights enabled |
 | `serper` | ✓ | ✓ | — | `SERPER_KEY` |
-| [`monid`](https://docs.monid.ai) | ✓ | — | — | `MONID_API_KEY` |
 | `serpapi` | ✓ | ✓ | — | `SERPAPI_KEY` |
 | `google` | ✓ | Date-sorted¹ | — | `GOOGLE_KEY` + `GOOGLE_CX` |
 | `searxng` | ✓ | ✓ | — | `SEARXNG_BASE_URL`, with JSON output enabled |
@@ -162,6 +160,8 @@ Configure only the services you want to use. Keys usually come from the provider
 | `jina` | — | — | ✓ | `JINA_KEY`, or explicitly list `jina` in `CRAWL_SERVICE` |
 | `firecrawl` | — | — | ✓ | `FIRECRAWL_KEY` or a self-hosted `FIRECRAWL_BASE_URL` |
 | `parallel` | ✓ | — | Opt-in | No key; list `parallel` in `SEARCH_SERVICE`, and in `CRAWL_SERVICE` for page extraction |
+| [`monid`](https://docs.monid.ai) | ✓ | — | — | `MONID_API_KEY` |
+| `context` | ✓ | — | — | `CONTEXT_DEV_API_KEY` |
 
 Set `MONID_API_KEY` to enable Google web search through Monid. If you set an explicit search chain, include `monid` in `SEARCH_SERVICE` to use it.
 
@@ -218,7 +218,7 @@ With `AUTH_KEYS` set, search endpoints and `/mcp` require `Authorization: Bearer
 
 A positive `CACHE_TTL` enables in-memory caching by default. On Workers, a KV namespace bound as `CACHE` switches to KV storage, with a minimum cache TTL of 60 seconds. Library users can also inject an implementation of the [`Cache`](src/core/types.ts) interface.
 
-Context provides web search only. Set `CONTEXT_DEV_API_KEY` and optionally `SEARCH_SERVICE=context`; API calls consume Context credits. It requests the selected `max_results` (default 10), returns at most 1,000 Unicode characters per snippet, and bounds decoded responses to 2 MiB. Highlights are enabled; unavailable Highlights use labelled descriptions. Queries are limited to 500 Unicode characters. Strict country, language, domain and date filters return `unsupported` so another configured provider can handle them. Partial or malformed responses fail through the existing warning/fallback contract.
+Set `CONTEXT_DEV_API_KEY` to enable Context.dev web search.
 
 ### Provider differences
 

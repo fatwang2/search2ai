@@ -76,7 +76,6 @@ export const defaultPriority: ProviderName[] = [
   'tavily',
   'brave',
   'exa',
-  'context',
   'serper',
   'serpapi',
   'google',
@@ -91,6 +90,7 @@ export const defaultPriority: ProviderName[] = [
   'firecrawl',
   'parallel',
   'monid',
+  'context',
 ];
 
 export function isProviderName(name: string): name is ProviderName {
