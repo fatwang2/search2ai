@@ -5,6 +5,7 @@ import { createParallel, type ParallelOptions } from './parallel.ts';
 import { createBrave, type BraveOptions } from './brave.ts';
 import { createAutom, type AutomOptions } from './autom.ts';
 import { createCloro, type CloroOptions } from './cloro.ts';
+import { createContext, type ContextOptions } from './context.ts';
 import { createExa, type ExaOptions } from './exa.ts';
 import { createFirecrawl, type FirecrawlOptions } from './firecrawl.ts';
 import { createGoogle, type GoogleOptions } from './google.ts';
@@ -27,6 +28,7 @@ export interface ProviderOptionsMap {
   tavily: TavilyOptions;
   brave: BraveOptions;
   exa: ExaOptions;
+  context: ContextOptions;
   serper: SerperOptions;
   serpapi: SerpapiOptions;
   google: GoogleOptions;
@@ -52,6 +54,7 @@ export const providerFactories: Factories = {
   tavily: createTavily,
   brave: createBrave,
   exa: createExa,
+  context: createContext,
   serper: createSerper,
   serpapi: createSerpapi,
   google: createGoogle,
@@ -87,6 +90,7 @@ export const defaultPriority: ProviderName[] = [
   'firecrawl',
   'parallel',
   'monid',
+  'context',
 ];
 
 export function isProviderName(name: string): name is ProviderName {
@@ -115,6 +119,7 @@ export type {
   ExaOptions,
   AutomOptions,
   CloroOptions,
+  ContextOptions,
   FirecrawlOptions,
   GoogleOptions,
   JinaOptions,
@@ -129,4 +134,4 @@ export type {
   SpecstreamOptions,
   TavilyOptions,
 };
-export { createParallel, createBrave, createAutom, createCloro, createExa, createFirecrawl, createGoogle, createJina, createKeenable, createOutcrawl, createSearch1api, createSearxng, createSerpapi, createSerper, createSofya, createSpecstream, createTavily, createMonid };
+export { createParallel, createBrave, createAutom, createCloro, createContext, createExa, createFirecrawl, createGoogle, createJina, createKeenable, createOutcrawl, createSearch1api, createSearxng, createSerpapi, createSerper, createSofya, createSpecstream, createTavily, createMonid };

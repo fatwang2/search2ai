@@ -148,7 +148,6 @@ export default app;
 | `brave` | ✓ | ✓ | — | `BRAVE_KEY` |
 | `exa` | ✓ | ✓ | ✓ | `EXA_KEY` |
 | `serper` | ✓ | ✓ | — | `SERPER_KEY` |
-| [`monid`](https://docs.monid.ai) | ✓ | — | — | `MONID_API_KEY` |
 | `serpapi` | ✓ | ✓ | — | `SERPAPI_KEY` |
 | `google` | ✓ | 日期排序¹ | — | `GOOGLE_KEY` + `GOOGLE_CX` |
 | `searxng` | ✓ | ✓ | — | `SEARXNG_BASE_URL`，需开启 JSON 输出 |
@@ -161,6 +160,8 @@ export default app;
 | `jina` | — | — | ✓ | `JINA_KEY`，或在 `CRAWL_SERVICE` 中显式列出 `jina` |
 | `firecrawl` | — | — | ✓ | `FIRECRAWL_KEY` 或自托管的 `FIRECRAWL_BASE_URL` |
 | `parallel` | ✓ | — | 需显式开启 | 免 key；把 `parallel` 写进 `SEARCH_SERVICE`，正文抓取再写进 `CRAWL_SERVICE` |
+| [`monid`](https://docs.monid.ai) | ✓ | — | — | `MONID_API_KEY` |
+| `context` | ✓ | — | — | `CONTEXT_DEV_API_KEY` |
 
 设置 `MONID_API_KEY` 即可通过 Monid 使用 Google 网页搜索。如果显式配置了搜索链，请在 `SEARCH_SERVICE` 中加入 `monid`。
 
@@ -216,6 +217,8 @@ CRAWL_SERVICE=search1api,jina
 设置 `AUTH_KEYS` 后，搜索 API 和 `/mcp` 需要 `Authorization: Bearer <gateway_key>`；`/`、`/v1/health`、`/openapi.json` 仍公开。未设置时，搜索接口无需鉴权。stdio MCP 使用本地进程配置，不经过 HTTP Bearer 鉴权。
 
 `CACHE_TTL` 大于 `0` 时默认使用进程内缓存。在 Workers 上绑定名为 `CACHE` 的 KV 命名空间后改用 KV，KV 缓存 TTL 至少为 60 秒。库也可注入符合 [`Cache`](src/core/types.ts) 接口的实现。
+
+设置 `CONTEXT_DEV_API_KEY` 即可启用 Context.dev 网页搜索。
 
 ### 后端能力差异
 

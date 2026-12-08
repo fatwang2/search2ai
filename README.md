@@ -148,7 +148,6 @@ Configure only the services you want to use. Keys usually come from the provider
 | `brave` | ✓ | ✓ | — | `BRAVE_KEY` |
 | `exa` | ✓ | ✓ | ✓ | `EXA_KEY` |
 | `serper` | ✓ | ✓ | — | `SERPER_KEY` |
-| [`monid`](https://docs.monid.ai) | ✓ | — | — | `MONID_API_KEY` |
 | `serpapi` | ✓ | ✓ | — | `SERPAPI_KEY` |
 | `google` | ✓ | Date-sorted¹ | — | `GOOGLE_KEY` + `GOOGLE_CX` |
 | `searxng` | ✓ | ✓ | — | `SEARXNG_BASE_URL`, with JSON output enabled |
@@ -161,6 +160,8 @@ Configure only the services you want to use. Keys usually come from the provider
 | `jina` | — | — | ✓ | `JINA_KEY`, or explicitly list `jina` in `CRAWL_SERVICE` |
 | `firecrawl` | — | — | ✓ | `FIRECRAWL_KEY` or a self-hosted `FIRECRAWL_BASE_URL` |
 | `parallel` | ✓ | — | Opt-in | No key; list `parallel` in `SEARCH_SERVICE`, and in `CRAWL_SERVICE` for page extraction |
+| [`monid`](https://docs.monid.ai) | ✓ | — | — | `MONID_API_KEY` |
+| `context` | ✓ | — | — | `CONTEXT_DEV_API_KEY` |
 
 Set `MONID_API_KEY` to enable Google web search through Monid. If you set an explicit search chain, include `monid` in `SEARCH_SERVICE` to use it.
 
@@ -216,6 +217,8 @@ This example also explicitly enables Jina as a fallback for page extraction. Eac
 With `AUTH_KEYS` set, search endpoints and `/mcp` require `Authorization: Bearer <gateway_key>`. `/`, `/v1/health`, and `/openapi.json` remain public. Without it, search endpoints require no authentication. Stdio MCP uses local process configuration and does not pass through HTTP bearer authentication.
 
 A positive `CACHE_TTL` enables in-memory caching by default. On Workers, a KV namespace bound as `CACHE` switches to KV storage, with a minimum cache TTL of 60 seconds. Library users can also inject an implementation of the [`Cache`](src/core/types.ts) interface.
+
+Set `CONTEXT_DEV_API_KEY` to enable Context.dev web search.
 
 ### Provider differences
 
