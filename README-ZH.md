@@ -148,6 +148,7 @@ export default app;
 | `brave` | ✓ | ✓ | — | `BRAVE_KEY` |
 | `exa` | ✓ | ✓ | ✓ | `EXA_KEY` |
 | `serper` | ✓ | ✓ | — | `SERPER_KEY` |
+| `nestdaddy` | ✓ | ✓ | — | `NESTDADDY_KEY` |
 | `serpapi` | ✓ | ✓ | — | `SERPAPI_KEY` |
 | `google` | ✓ | 日期排序¹ | — | `GOOGLE_KEY` + `GOOGLE_CX` |
 | `searxng` | ✓ | ✓ | — | `SEARXNG_BASE_URL`，需开启 JSON 输出 |

@@ -148,6 +148,7 @@ Configure only the services you want to use. Keys usually come from the provider
 | `brave` | ✓ | ✓ | — | `BRAVE_KEY` |
 | `exa` | ✓ | ✓ | ✓ | `EXA_KEY` |
 | `serper` | ✓ | ✓ | — | `SERPER_KEY` |
+| `nestdaddy` | ✓ | ✓ | — | `NESTDADDY_KEY` |
 | `serpapi` | ✓ | ✓ | — | `SERPAPI_KEY` |
 | `google` | ✓ | Date-sorted¹ | — | `GOOGLE_KEY` + `GOOGLE_CX` |
 | `searxng` | ✓ | ✓ | — | `SEARXNG_BASE_URL`, with JSON output enabled |
