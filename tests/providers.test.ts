@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { ProviderError } from '../src/core/errors.ts';
+import { createNestdaddy } from '../src/core/providers/nestdaddy.ts';
 import {
   createAutom,
   createBrave,
@@ -642,5 +643,32 @@ describe('jina / firecrawl', () => {
     expect(calls[0].url.toString()).toBe('http://fc.local/v1/scrape');
     expect(calls[0].body).toEqual({ url: 'https://a.com', formats: ['markdown'] });
     expect(calls[0].headers.authorization).toBeUndefined();
+  });
+});
+
+describe('nestdaddy', () => {
+  it('maps web and news results with the key header', async () => {
+    const { fetch, calls } = mockFetch((url) => {
+      if (url.pathname === '/api/v1/search') return json({ results: [{ title: 'A', url: 'https://a.com/1', snippet: 's', published_date: '2026-01-05' }] });
+      if (url.pathname === '/api/v1/news/search') return json({ results: [{ title: 'N', url: 'https://n.com/1', description: 'ns', published_timestamp: '2026-01-06T10:00:00+00:00' }] });
+      return undefined;
+    });
+    const p = createNestdaddy({ apiKey: 'nd' });
+    expect(await p.search!(params({ maxResults: 3 }), ctx(fetch))).toEqual([{ title: 'A', url: 'https://a.com/1', snippet: 's', date: '2026-01-05' }]);
+    expect(calls[0].headers['x-api-key']).toBe('nd');
+    expect(await p.news!(params({ recency: 'week' }), ctx(fetch))).toEqual([{ title: 'N', url: 'https://n.com/1', snippet: 'ns', date: '2026-01-06' }]);
+    expect(calls[1].url.searchParams.get('days')).toBe('7');
+  });
+
+  it('uses siteSearch for one domain and filters several', async () => {
+    const { fetch, calls } = mockFetch((url) => {
+      if (url.pathname === '/customsearch/v1') return json({ items: [{ title: 'S', link: 'https://docs.a.com/x', snippet: 's' }] });
+      return json({ results: [{ title: 'in', url: 'https://docs.a.com/y', snippet: 's' }, { title: 'out', url: 'https://other.com', snippet: 's' }] });
+    });
+    const p = createNestdaddy({ apiKey: 'nd' });
+    expect(await p.search!(params({ domains: ['a.com'] }), ctx(fetch))).toEqual([{ title: 'S', url: 'https://docs.a.com/x', snippet: 's' }]);
+    expect(calls[0].url.searchParams.get('siteSearch')).toBe('a.com');
+    const many = await p.search!(params({ domains: ['a.com', 'b.com'] }), ctx(fetch));
+    expect(many.map((r) => r.title)).toEqual(['in']);
   });
 });

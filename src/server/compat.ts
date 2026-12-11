@@ -293,7 +293,7 @@ function makePlan(gateway: Gateway, protocol: ClientProtocol, path: string, body
       if (translated.search_after_date_filter) { delete translated.search_after_date_filter; ignored.add(afterField); }
       if (translated.search_before_date_filter) { delete translated.search_before_date_filter; ignored.add(beforeField); }
     }
-    if (translated.country && !['tavily', 'serper', 'google', 'brave'].includes(provider)) {
+    if (translated.country && !['tavily', 'serper', 'google', 'brave', 'nestdaddy'].includes(provider)) {
       delete translated.country;
       ignored.add('country');
     }
