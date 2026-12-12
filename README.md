@@ -363,6 +363,12 @@ The container receives settings through `--env-file`. In-memory caches are clear
 
 One-click deploy built from this repository's Dockerfile, with a generated gateway key in `AUTH_KEYS` so the deployment is never an open public API. Copy `AUTH_KEYS` from the service variables, add at least one provider key (or set `SEARCH_SERVICE` to a keyless provider), and check `/v1/health`.
 
+### Simafri
+
+[![Self-host on Simafri](https://www.simafri.com/assets/img/self-host-on-simafri.svg)](https://www.simafri.com/en/guides/self-host-search2ai/)
+
+A step-by-step guide for a managed VPS, built from this repository's Dockerfile with Docker Compose: a self-hosted SearXNG as the search provider, a gateway key in `AUTH_KEYS` set before the service is exposed, HTTPS through Caddy, backups and upgrades, with `/v1/health` and `/v1/search` checked over HTTPS.
+
 ### Cloudflare Workers
 
 From the repository root, install dependencies, add your chosen provider key as a Workers secret, and deploy:

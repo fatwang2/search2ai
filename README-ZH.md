@@ -363,6 +363,12 @@ docker run --rm -p 3014:3014 --env-file .env search2ai
 
 基于本仓库 Dockerfile 一键部署，并自动在 `AUTH_KEYS` 中生成网关密钥，避免部署后成为无鉴权的公开 API。部署后在服务变量中复制 `AUTH_KEYS`，至少添加一个后端密钥（或将 `SEARCH_SERVICE` 设为免 key 后端），再访问 `/v1/health` 检查状态。
 
+### Simafri
+
+[![Self-host on Simafri](https://www.simafri.com/assets/img/self-host-on-simafri.svg)](https://www.simafri.com/en/guides/self-host-search2ai/)
+
+在托管 VPS 上部署的分步指南（英文）：用 Docker Compose 基于本仓库 Dockerfile 构建，以自托管的 SearXNG 作为搜索后端，在对外开放前于 `AUTH_KEYS` 中设置网关密钥，由 Caddy 提供 HTTPS，并包含备份与升级；部署后通过 HTTPS 检查 `/v1/health` 与 `/v1/search`。
+
 ### Cloudflare Workers
 
 在仓库根目录安装依赖，将所选后端密钥写入 Workers secrets，再部署：
