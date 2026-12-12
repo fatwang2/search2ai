@@ -1,0 +1,36 @@
+# PR 新开 / 更新时通知维护者的 Claude 跟进任务。
+# 不检出、不运行 PR 代码，只发一个空请求触发任务，任务自己去读 PR。
+# 需要仓库 Secret CLAUDE_ROUTINE_TOKEN；未配置时直接跳过。
+name: PR follow-up
+
+on:
+  pull_request_target:
+    types: [opened, reopened, synchronize, ready_for_review]
+
+permissions: {}
+
+concurrency:
+  group: pr-followup
+  cancel-in-progress: true
+
+jobs:
+  notify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Wait to batch bursts of pushes
+        run: sleep 90
+      - name: Fire follow-up task
+        env:
+          TOKEN: ${{ secrets.CLAUDE_ROUTINE_TOKEN }}
+        run: |
+          if [ -z "$TOKEN" ]; then
+            echo "CLAUDE_ROUTINE_TOKEN not set, skipping"
+            exit 0
+          fi
+          curl -sS --fail-with-body -X POST \
+            "https://api.anthropic.com/v1/claude_code/routines/trig_012DBg8TodnS5YSiWZd2D9kx/fire" \
+            -H "Authorization: Bearer $TOKEN" \
+            -H "anthropic-version: 2023-06-01" \
+            -H "Content-Type: application/json" \
+            -d '{}'
