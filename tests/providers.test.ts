@@ -640,7 +640,7 @@ describe('jina / firecrawl', () => {
     const { fetch, calls } = mockFetch(() => json({ success: true, data: { markdown: '# md', links: ['https://x'], metadata: { title: 'T', sourceURL: 'https://a.com' } } }));
     const c = await createFirecrawl({ baseUrl: 'http://fc.local' }).crawl!('https://a.com', ctx(fetch));
     expect(c).toEqual({ url: 'https://a.com', title: 'T', content: '# md', links: ['https://x'] });
-    expect(calls[0].url.toString()).toBe('http://fc.local/v1/scrape');
+    expect(calls[0].url.toString()).toBe('http://fc.local/v2/scrape');
     expect(calls[0].body).toEqual({ url: 'https://a.com', formats: ['markdown'] });
     expect(calls[0].headers.authorization).toBeUndefined();
   });
