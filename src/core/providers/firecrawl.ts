@@ -20,7 +20,7 @@ export function createFirecrawl(opts: FirecrawlOptions = {}): SearchProvider {
       const data = await fetchJson<{
         success?: boolean;
         data?: { markdown?: string; links?: string[]; metadata?: { title?: string; sourceURL?: string } };
-      }>(ctx, name, `${base}/v1/scrape`, { method: 'POST', headers, body: JSON.stringify({ url, formats: ['markdown'] }) });
+      }>(ctx, name, `${base}/v2/scrape`, { method: 'POST', headers, body: JSON.stringify({ url, formats: ['markdown'] }) });
       const d = data.data ?? {};
       const result: CrawlResult = {
         url: str(d.metadata?.sourceURL) || url,
