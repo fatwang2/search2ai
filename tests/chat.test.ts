@@ -4,6 +4,7 @@
 import { describe, expect, it } from 'vitest';
 import { createGateway } from '../src/core/gateway.ts';
 import { createApp } from '../src/server/app.ts';
+import { chatProxyConfigFromEnv, chatRequestOptions, resolveApiKey } from '../src/chat/upstream.ts';
 import { chunk, json, mockFetch, readSse, sse, type RecordedCall } from './helpers.ts';
 
 const UPSTREAM = 'http://upstream.test/v1';
@@ -143,5 +144,35 @@ describe('chat proxy (legacy mode)', () => {
     const search = await app.request('/v1/search', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ query: 'x' }) });
     expect(search.status).toBe(200);
     expect((await search.json()).provider).toBe('search1api');
+  });
+});
+
+describe('chat proxy Azure key handling (#69)', () => {
+  const env = { OPENAI_TYPE: 'azure', RESOURCE_NAME: 'res', DEPLOY_NAME: 'dep', API_VERSION: '2024-06-01', AZURE_API_KEY: 'deployer-key' };
+
+  it('without AUTH_KEYS sends the requester key to Azure, never AZURE_API_KEY', () => {
+    const cfg = chatProxyConfigFromEnv(env)!;
+    const { apiKey, authError } = resolveApiKey(cfg, 'anything');
+    expect(authError).toBeUndefined();
+    expect(chatRequestOptions(cfg, apiKey, false).headers['api-key']).toBe('anything');
+  });
+
+  it('with AUTH_KEYS uses AZURE_API_KEY only after the gateway key passes', () => {
+    const cfg = chatProxyConfigFromEnv({ ...env, AUTH_KEYS: 'gw-key' })!;
+    expect(resolveApiKey(cfg, 'anything').authError).toBe('Invalid API key');
+    const { apiKey } = resolveApiKey(cfg, 'gw-key');
+    expect(chatRequestOptions(cfg, apiKey, false).headers['api-key']).toBe('deployer-key');
+  });
+
+  it('passthrough endpoints follow the same rule', async () => {
+    const seen: string[] = [];
+    const { fetch } = mockFetch((_url, call: RecordedCall) => {
+      seen.push(call.headers['api-key'] ?? '');
+      return json({ data: [] });
+    });
+    const gateway = createGateway({ providers: { search1api: { apiKey: 'k' } }, fetch });
+    const app = createApp({ gateway, fetch, chatProxy: chatProxyConfigFromEnv(env)! });
+    await app.request('/v1/models', { headers: { Authorization: 'Bearer anything' } });
+    expect(seen).toEqual(['anything']);
   });
 });

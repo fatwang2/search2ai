@@ -82,7 +82,7 @@ export function resolveApiKey(cfg: ChatProxyConfig, requestKey: string): { apiKe
   if (cfg.authKeys.length > 0) {
     const ok = cfg.authKeys.some((k) => k.toLowerCase() === requestKey.toLowerCase());
     if (!ok) return { apiKey: '', authError: 'Invalid API key' };
-    return { apiKey: cfg.upstreamKey || requestKey };
+    return { apiKey: cfg.upstreamKey || (cfg.type === 'azure' ? cfg.azure?.apiKey : undefined) || requestKey };
   }
   return { apiKey: requestKey };
 }
@@ -93,8 +93,10 @@ export function chatRequestOptions(cfg: ChatProxyConfig, apiKey: string, stream:
     Accept: stream ? 'text/event-stream' : 'application/json',
   };
   if (cfg.type === 'azure' && cfg.azure) {
-    const { resource, deploy, apiVersion, apiKey: azureKey } = cfg.azure;
-    headers['api-key'] = azureKey || apiKey;
+    const { resource, deploy, apiVersion } = cfg.azure;
+    // apiKey 已由 resolveApiKey 决定: 配置 AUTH_KEYS 时是 AZURE_API_KEY, 未配置时是请求方自己的 key。
+    // 不能在这里改用 AZURE_API_KEY, 否则未鉴权的请求会花部署者的额度 (#69)。
+    headers['api-key'] = apiKey;
     return {
       url: `https://${resource}.openai.azure.com/openai/deployments/${deploy}/chat/completions?api-version=${apiVersion}`,
       headers,
@@ -133,7 +135,7 @@ export async function proxyPassthrough(cfg: ChatProxyConfig, fetchFn: typeof fet
   const headers = new Headers(request.headers);
   headers.delete('host');
   headers.delete('content-length');
-  if (cfg.type === 'azure' && cfg.azure) headers.set('api-key', cfg.azure.apiKey || apiKey);
+  if (cfg.type === 'azure' && cfg.azure) headers.set('api-key', apiKey);
   else headers.set('Authorization', `Bearer ${apiKey}`);
   const url = new URL(request.url);
   const target = joinUrl(cfg.apiBase, upstreamPath(cfg.apiBase, pathname)) + url.search;

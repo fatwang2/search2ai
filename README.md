@@ -403,7 +403,7 @@ search2ai supplies the available `search`, `news`, and `crawler` tools to the mo
 - Responses can stream, including the final answer after a search. Regular REST / MCP search calls still return data without generating an answer.
 - `APIBASE` is the full upstream prefix, including its required version segment. `CHAT_PROXY=true` also enables the proxy with the default upstream address.
 - With `AUTH_KEYS` configured, clients send a gateway key and the upstream uses `OPENAI_API_KEY`. Without `AUTH_KEYS`, the request key is used directly for the model upstream; setting `OPENAI_API_KEY` alone does not replace it.
-- Azure uses `OPENAI_TYPE=azure`, `RESOURCE_NAME`, `DEPLOY_NAME`, `API_VERSION`, and `AZURE_API_KEY`; this mode also enables the proxy.
+- Azure uses `OPENAI_TYPE=azure`, `RESOURCE_NAME`, `DEPLOY_NAME`, `API_VERSION`, and `AZURE_API_KEY`; this mode also enables the proxy. Key handling matches the rule above: `AZURE_API_KEY` is used only for requests that pass `AUTH_KEYS`; without `AUTH_KEYS`, the request key is sent to Azure.
 - Client tools are merged, and parameters such as `temperature` and `response_format` are preserved. Client tools remain the client's responsibility. Use `tool_choice: "none"` to disable model tool calls.
 - Search tools are currently not injected when the latest user message has an array-valued `content`, including common multimodal message formats.
 - Other `/v1/*` paths, such as `/v1/models`, embeddings, and audio, are forwarded to the model upstream. Actual support depends on that upstream.
