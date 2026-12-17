@@ -403,7 +403,7 @@ search2ai 向模型提供可用的 `search`、`news`、`crawler` 工具，执行
 - 支持流式回答，包括搜索后的最终回答；普通 REST / MCP 搜索接口仍返回数据，不生成回答。
 - `APIBASE` 是上游完整前缀，包含所需版本段；也可设置 `CHAT_PROXY=true` 启用默认上游地址。
 - 配置 `AUTH_KEYS` 时，客户端使用网关 key，上游使用 `OPENAI_API_KEY`。未配置 `AUTH_KEYS` 时，请求中的 key 直接作为上游模型 key；单独设置 `OPENAI_API_KEY` 不会替换它。
-- Azure 使用 `OPENAI_TYPE=azure`、`RESOURCE_NAME`、`DEPLOY_NAME`、`API_VERSION`、`AZURE_API_KEY`，该模式也会启用代理。
+- Azure 使用 `OPENAI_TYPE=azure`、`RESOURCE_NAME`、`DEPLOY_NAME`、`API_VERSION`、`AZURE_API_KEY`，该模式也会启用代理。key 规则与上条相同：只有通过 `AUTH_KEYS` 校验的请求才使用 `AZURE_API_KEY`；未配置 `AUTH_KEYS` 时，请求中的 key 直接发给 Azure。
 - 合并客户端自带的工具，保留 `temperature`、`response_format` 等参数；客户端工具由客户端处理。可用 `tool_choice: "none"` 禁止模型调用工具。
 - 当前最新用户消息的 `content` 为数组时，不注入搜索工具，包括常见的多模态消息格式。
 - `/v1/models`、embeddings、audio 等其他 `/v1/*` 路径会转发至模型上游，实际支持情况由上游决定。
