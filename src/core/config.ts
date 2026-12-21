@@ -66,6 +66,7 @@ function bool(v: string | undefined): boolean | undefined {
  * - MONID_API_KEY
  * - NESTDADDY_KEY
  * - SEARCHAPI_API_KEY(也接受 SEARCHAPI_KEY)
+ * - SERPBASE_KEY (or SERPBASE_API_KEY)
  * - CONTEXT_DEV_API_KEY (+ CONTEXT_DEV_DOMAIN_FILTERS=true to send domain filters as includeDomains)
  * - parallel 免 key, 写进 SEARCH_SERVICE / CRAWL_SERVICE 即启用
  * - KEENABLE_KEY 可选; 不填 key 时把 keenable 写进 SEARCH_SERVICE / CRAWL_SERVICE 即免 key 启用
@@ -147,6 +148,8 @@ export function configFromEnv(env: Env): GatewayConfig {
 
   const tinyfish = pick(env, 'TINYFISH_KEY', 'TINYFISH_API_KEY');
   if (tinyfish) providers.tinyfish = { apiKey: tinyfish, gl, hl };
+  const serpbase = pick(env, 'SERPBASE_KEY', 'SERPBASE_API_KEY');
+  if (serpbase) providers.serpbase = { apiKey: serpbase, gl, hl };
 
   const searchapi = pick(env, 'SEARCHAPI_API_KEY', 'SEARCHAPI_KEY');
   if (searchapi) providers.searchapi = { apiKey: searchapi, gl, hl };
