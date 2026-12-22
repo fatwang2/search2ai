@@ -159,6 +159,7 @@ export default app;
 | `specstream` | ✓ | ✓ | ✓ | `SPECSTREAM_API_KEY` |
 | `sofya` | ✓ | ✓ | ✓ | `SOFYA_KEY` |
 | `tinyfish` | ✓ | ✓ | ✓ | `TINYFISH_KEY` |
+| `searchapi` | ✓ | ✓ | — | `SEARCHAPI_API_KEY` |
 | `jina` | — | — | ✓ | `JINA_KEY`，或在 `CRAWL_SERVICE` 中显式列出 `jina` |
 | `firecrawl` | — | — | ✓ | `FIRECRAWL_KEY` 或自托管的 `FIRECRAWL_BASE_URL` |
 | `parallel` | ✓ | — | 需显式开启 | 免 key；把 `parallel` 写进 `SEARCH_SERVICE`，正文抓取再写进 `CRAWL_SERVICE` |
@@ -226,10 +227,10 @@ CRAWL_SERVICE=search1api,jina
 
 统一接口统一的是调用形式和结果结构，具体过滤能力、数量与内容质量由适配器和后端决定：
 
-- Google 每个查询最多返回 10 条；Brave、Tavily、Outcrawl、Sofya 的当前适配器最多返回 20 条，Autom 适配器最多返回 20 条（两页），cloro 适配器最多返回 20 条（两页），设置时间过滤时最多 10 条（一页）。TinyFish 适配器每个查询只读取一页结果。其他服务也可能返回少于请求数量的结果。
+- Google 每个查询最多返回 10 条；Brave、Tavily、Outcrawl、Sofya 的当前适配器最多返回 20 条，Autom 和 SearchApi 适配器最多返回 20 条（两页），cloro 适配器最多返回 20 条（两页），设置时间过滤时最多 10 条（一页）。TinyFish 适配器每个查询只读取一页结果。其他服务也可能返回少于请求数量的结果。
 - 部分后端只使用语言数组中的第一项；部分域名过滤通过 `site:` 搜索操作符实现。
-- 时间范围可能近似映射，例如将 `hour` 按天处理。当前显式日期范围由 Tavily、Brave、Exa、cloro、Autom、Keenable、SpecStream、Sofya、TinyFish 适配器传递（cloro 和 Autom 仅限搜索；SpecStream 以 `after:` / `before:` 操作符传递）。
-- 当前 Exa 适配器不处理国家或语言过滤；Search1API 适配器不处理国家或显式日期范围；Outcrawl 适配器不处理国家、语言或时间过滤；cloro 适配器只在搜索中处理时间过滤，新闻不处理；Keenable 适配器不处理国家或语言过滤，多个域名时返回 `unsupported` 错误；SpecStream 适配器多个域名时同样返回 `unsupported` 错误；Sofya 适配器不处理国家或语言过滤，域名超过 10 个时返回 `unsupported` 错误；TinyFish 适配器在域名列表超过 1,000 个字符时返回 `unsupported` 错误，未设置国家和语言时默认美国 / 英文。未实现的过滤参数可能被忽略，并不一定触发回退。
+- 时间范围可能近似映射，例如将 `hour` 按天处理。当前显式日期范围由 Tavily、Brave、Exa、cloro、Autom、Keenable、SpecStream、Sofya、TinyFish、SearchApi 适配器传递（cloro 和 Autom 仅限搜索；SpecStream 以 `after:` / `before:` 操作符传递）。
+- 当前 Exa 适配器不处理国家或语言过滤；Search1API 适配器不处理国家或显式日期范围；Outcrawl 适配器不处理国家、语言或时间过滤；cloro 适配器只在搜索中处理时间过滤，新闻不处理；Keenable 适配器不处理国家或语言过滤，多个域名时返回 `unsupported` 错误；SpecStream 适配器多个域名时同样返回 `unsupported` 错误；Sofya 适配器不处理国家或语言过滤，域名超过 10 个时返回 `unsupported` 错误；TinyFish 适配器在域名列表超过 1,000 个字符时返回 `unsupported` 错误，未设置国家和语言时默认美国 / 英文；SearchApi 适配器按原样返回 Google 的链接，其中部分是跳转到发布方页面的 `https://www.google.com/goto?url=…` 链接，设置域名过滤时用结果的 `domain` 字段检查这类链接，缺少该字段的会被丢弃。未实现的过滤参数可能被忽略，并不一定触发回退。
 
 如果业务依赖严格过滤，请固定并验证对应后端，避免在具有不同能力的后端之间自动切换。各家映射见 [`src/core/providers/`](src/core/providers)。
 
