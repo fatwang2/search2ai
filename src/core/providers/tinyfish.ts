@@ -12,6 +12,8 @@ export interface TinyfishOptions {
   hl?: string;
   searchBaseUrl?: string;
   fetchBaseUrl?: string;
+  /** 网关的 PROVIDER_TIMEOUT_MS; 单页抓取预算留出余量, 让 TinyFish 先返回 timeout 原因 */
+  timeoutMs?: number;
 }
 
 interface TinyfishItem {
@@ -36,11 +38,23 @@ interface TinyfishPageError {
 /** query 与 include_domains 的长度上限 */
 const MAX_QUERY_CHARS = 2000;
 const MAX_DOMAINS_CHARS = 1000;
-/** 低于默认 PROVIDER_TIMEOUT_MS(15s), 慢页面返回 timeout 错误而不是整次请求被中止 */
-const PER_URL_TIMEOUT_MS = 12_000;
+/** 单页抓取预算: 比网关超时少 3s, 最多 12s(默认网关超时为 15s) */
+const MAX_PER_URL_TIMEOUT_MS = 12_000;
+const TIMEOUT_HEADROOM_MS = 3_000;
+const DEFAULT_TIMEOUT_MS = 15_000;
 const RECENCY_MINUTES = { hour: 60, day: 1440, week: 10_080, month: 43_200, year: 525_600 } as const;
 /** fetch 会把非法 header 值(含 key)原样写进错误信息, 所以先拒绝 */
 const WELL_FORMED_KEY = /^[\x21-\x7e]+$/;
+
+/** 按 UTF-16 长度截断且不拆开代理对 */
+function cut(text: string, max: number): string {
+  let out = '';
+  for (const ch of text) {
+    if (out.length + ch.length > max) break;
+    out += ch;
+  }
+  return out;
+}
 
 /** language / country 只接受两位字母代码; zh-CN 这类取前半段 */
 function twoLetter(v: string | undefined): string | undefined {
@@ -53,6 +67,8 @@ export function createTinyfish(opts: TinyfishOptions): SearchProvider {
   const searchBase = (opts.searchBaseUrl ?? 'https://api.search.tinyfish.ai').replace(/\/+$/, '');
   const fetchBase = (opts.fetchBaseUrl ?? 'https://api.fetch.tinyfish.ai').replace(/\/+$/, '');
   const apiKey = opts.apiKey.trim();
+  const gatewayTimeout = opts.timeoutMs && opts.timeoutMs > 0 ? opts.timeoutMs : DEFAULT_TIMEOUT_MS;
+  const perUrlTimeoutMs = Math.max(1, Math.min(MAX_PER_URL_TIMEOUT_MS, gatewayTimeout - TIMEOUT_HEADROOM_MS));
   const headers = jsonHeaders({ 'X-API-Key': apiKey, 'X-TF-Client-Name': 'search2ai' });
 
   function checkKey(): void {
@@ -69,7 +85,7 @@ export function createTinyfish(opts: TinyfishOptions): SearchProvider {
     // recency_minutes 不能与日期范围同时使用, 显式日期范围优先
     const dated = Boolean(p.afterDate || p.beforeDate);
     const url = `${searchBase}/${qs({
-      query: Array.from(p.query).slice(0, MAX_QUERY_CHARS).join(''),
+      query: cut(p.query, MAX_QUERY_CHARS),
       domain_type: domainType,
       location: twoLetter(p.country ?? opts.gl)?.toUpperCase(),
       language: twoLetter(p.languages?.[0] ?? opts.hl)?.toLowerCase(),
@@ -100,7 +116,7 @@ export function createTinyfish(opts: TinyfishOptions): SearchProvider {
         method: 'POST',
         headers,
         redirect: 'manual',
-        body: JSON.stringify({ urls: [url], format: 'markdown', per_url_timeout_ms: PER_URL_TIMEOUT_MS }),
+        body: JSON.stringify({ urls: [url], format: 'markdown', per_url_timeout_ms: perUrlTimeoutMs }),
       });
       const page = Array.isArray(data.results) ? data.results[0] : undefined;
       // 单个 URL 读取失败时仍是 HTTP 200, 原因在 errors[]

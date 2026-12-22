@@ -680,7 +680,7 @@ describe('tinyfish', () => {
   it('searches with the key header, filters and locale, and maps news and crawl', async () => {
     const { fetch, calls } = mockFetch((url) => {
       if (url.host === 'api.search.tinyfish.ai')
-        return json({ query: 'q', results: [row('x', { date: '2026-05-06' }), row('y'), { title: 'No url' }, row('z', { url: 'javascript:alert(1)' }), row('w')], total_results: 5, page: 0 });
+        return json({ query: 'q', results: [row('z', { url: 'javascript:alert(1)' }), { title: 'No url' }, row('x', { date: '2026-05-06' }), row('y'), row('w')], total_results: 5, page: 0 });
       if (url.host === 'api.fetch.tinyfish.ai')
         return json({ results: [{ url: 'https://a.com/x', final_url: 'https://www.a.com/x', title: 'T', text: '# md' }], errors: [] });
       return undefined;
@@ -714,6 +714,18 @@ describe('tinyfish', () => {
     expect(await p.search!(params({ query: 'q'.repeat(2500), recency: 'day', afterDate: '2026-10-01', beforeDate: '2026-10-07' }), ctx(fetch))).toEqual([]);
     const q = Object.fromEntries(calls[0].url.searchParams);
     expect(q).toEqual({ query: 'q'.repeat(2000), domain_type: 'web', after_date: '2026-10-01', before_date: '2026-10-07' });
+
+    await p.search!(params({ query: 'q'.repeat(1999) + '😀' }), ctx(fetch));
+    expect(calls[1].url.searchParams.get('query')).toBe('q'.repeat(1999));
+  });
+
+  it('keeps the per-URL fetch budget under the gateway timeout', async () => {
+    const page = () => json({ results: [{ url: 'https://a.com/x', text: '# md' }], errors: [] });
+    for (const [timeoutMs, budget] of [[undefined, 12000], [5000, 2000], [60000, 12000], [2000, 1]] as const) {
+      const { fetch, calls } = mockFetch(page);
+      await createTinyfish({ apiKey: 'k', timeoutMs }).crawl!('https://a.com/x', ctx(fetch));
+      expect(calls[0].body).toMatchObject({ per_url_timeout_ms: budget });
+    }
   });
 
   it('maps HTTP, per-URL and domain-limit errors', async () => {

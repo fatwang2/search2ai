@@ -154,7 +154,7 @@ describe('configFromEnv', () => {
     expect(cfg.providers.autom).toEqual({ apiKey: 'au', gl: 'cn', hl: 'zh' });
     expect(cfg.providers.specstream).toEqual({ apiKey: 'ss', gl: 'cn', hl: 'zh' });
     expect(cfg.providers.sofya).toEqual({ apiKey: 'sf' });
-    expect(cfg.providers.tinyfish).toEqual({ apiKey: 'tf', gl: 'cn', hl: 'zh' });
+    expect(cfg.providers.tinyfish).toEqual({ apiKey: 'tf', gl: 'cn', hl: 'zh', timeoutMs: 5000 });
     expect(cfg.providers.jina).toBeUndefined();
     expect(cfg).toMatchObject({ maxResults: 7, crawlResults: 2, fallbackOnEmpty: true, timeoutMs: 5000, cacheTtlSeconds: 30 });
   });
