@@ -65,6 +65,7 @@ function bool(v: string | undefined): boolean | undefined {
  *   (以上 *_KEY 也接受 *_API_KEY 写法)
  * - MONID_API_KEY
  * - NESTDADDY_KEY
+ * - SEARCHAPI_API_KEY(也接受 SEARCHAPI_KEY)
  * - CONTEXT_DEV_API_KEY
  * - parallel 免 key, 写进 SEARCH_SERVICE / CRAWL_SERVICE 即启用
  * - KEENABLE_KEY 可选; 不填 key 时把 keenable 写进 SEARCH_SERVICE / CRAWL_SERVICE 即免 key 启用
@@ -136,6 +137,9 @@ export function configFromEnv(env: Env): GatewayConfig {
 
   const tinyfish = pick(env, 'TINYFISH_KEY', 'TINYFISH_API_KEY');
   if (tinyfish) providers.tinyfish = { apiKey: tinyfish, gl, hl };
+
+  const searchapi = pick(env, 'SEARCHAPI_API_KEY', 'SEARCHAPI_KEY');
+  if (searchapi) providers.searchapi = { apiKey: searchapi, gl, hl };
 
   // 抓取类 provider 可免 key 使用, 但只有显式配置(key 或写进链里)才启用, 不做默认外呼
   const jinaKey = pick(env, 'JINA_KEY', 'JINA_API_KEY');

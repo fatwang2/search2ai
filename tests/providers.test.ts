@@ -12,6 +12,7 @@ import {
   createKeenable,
   createOutcrawl,
   createSearch1api,
+  createSearchapi,
   createSearxng,
   createSerpapi,
   createSerper,
@@ -20,6 +21,7 @@ import {
   createTavily,
   createTinyfish,
 } from '../src/core/providers/index.ts';
+import { searchapiHl } from '../src/core/providers/searchapi.ts';
 import type { ProviderContext, ProviderSearchParams } from '../src/core/types.ts';
 import { json, mockFetch } from './helpers.ts';
 
@@ -761,3 +763,97 @@ describe('tinyfish', () => {
   });
 });
 
+describe('searchapi', () => {
+  const goto = (id: string) => `https://www.google.com/goto?url=${id}`;
+
+  it('maps Google and Google News with the Bearer key, locale and time filters', async () => {
+    const { fetch, calls } = mockFetch((url) => {
+      if (url.searchParams.get('engine') === 'google')
+        return json({
+          organic_results: [
+            { position: 1, title: 'A', link: 'https://a.com/x', snippet: 's', domain: 'a.com', date: 'Jan 5, 2026' },
+            { position: 2, title: 'No link', snippet: 'skip' },
+            { position: 3, title: 'B', link: goto('CAES1'), snippet: 's2', domain: 'b.com' },
+          ],
+          pagination: { current: 1, next: 'https://www.searchapi.io/api/v1/search?page=2' },
+        });
+      return json({ organic_results: [{ title: 'N', link: goto('CAES2'), source: 'Reuters', snippet: 'ns', date: '3 hours ago', iso_date: '2026-12-22T08:50:36Z' }] });
+    });
+    const p = createSearchapi({ apiKey: 'sa', gl: 'cn', hl: 'zh' });
+    expect(p.crawl).toBeUndefined();
+    const s = await p.search!(params({ maxResults: 5, country: 'DE', languages: ['en'], recency: 'week' }), ctx(fetch));
+    expect(s).toEqual([
+      { title: 'A', url: 'https://a.com/x', snippet: 's', date: '2026-01-05' },
+      { title: 'B', url: goto('CAES1'), snippet: 's2' },
+    ]);
+    expect(calls).toHaveLength(1);
+    expect(calls[0].headers.authorization).toBe('Bearer sa');
+    expect(calls[0].url.origin + calls[0].url.pathname).toBe('https://www.searchapi.io/api/v1/search');
+    expect(Object.fromEntries(calls[0].url.searchParams)).toEqual({ engine: 'google', q: 'hono workers', gl: 'de', hl: 'en', time_period: 'last_week' });
+
+    const n = await p.news!(params({ afterDate: '2026-12-01', beforeDate: '2026-12-10', recency: 'day' }), ctx(fetch));
+    expect(n).toEqual([{ title: 'N', url: goto('CAES2'), snippet: 'ns', date: '2026-12-22' }]);
+    expect(Object.fromEntries(calls[1].url.searchParams)).toEqual({
+      engine: 'google_news',
+      q: 'hono workers',
+      gl: 'cn',
+      hl: 'zh-cn',
+      time_period_min: '12/01/2026',
+      time_period_max: '12/10/2026',
+    });
+  });
+
+  it('checks goto redirects against the domain field while a domain filter is active', async () => {
+    const { fetch, calls } = mockFetch(() =>
+      json({
+        organic_results: [
+          { title: 'in', link: 'https://docs.a.com/1', snippet: '' },
+          { title: 'goto in', link: goto('1'), domain: 'www.a.com', snippet: '' },
+          { title: 'goto out', link: goto('2'), domain: 'other.com', snippet: '' },
+          { title: 'goto no domain', link: goto('3'), snippet: '' },
+          { title: 'out', link: 'https://c.com/1', snippet: '' },
+        ],
+      })
+    );
+    const out = await createSearchapi({ apiKey: 'sa' }).search!(params({ maxResults: 10, domains: ['a.com', 'b.com'] }), ctx(fetch));
+    expect(out.map((r) => r.title)).toEqual(['in', 'goto in']);
+    expect(calls[0].url.searchParams.get('q')).toBe('hono workers (site:a.com OR site:b.com)');
+  });
+
+  it('reads a second page only when more than 10 results are wanted and there is a next page', async () => {
+    const page = (n: number, next: boolean) =>
+      json({
+        organic_results: Array.from({ length: 10 }, (_, i) => ({ title: `R${n}-${i}`, link: `https://r.com/${n}/${i}`, snippet: '' })),
+        pagination: next ? { current: n, next: 'x' } : { current: n },
+      });
+    const { fetch, calls } = mockFetch((url) => page(Number(url.searchParams.get('page') ?? 1), true));
+    const out = await createSearchapi({ apiKey: 'sa' }).search!(params({ maxResults: 50 }), ctx(fetch));
+    expect(out).toHaveLength(20);
+    expect(calls.map((c) => c.url.searchParams.get('page'))).toEqual([null, '2']);
+
+    const last = mockFetch(() => page(1, false));
+    expect(await createSearchapi({ apiKey: 'sa' }).search!(params({ maxResults: 15 }), ctx(last.fetch))).toHaveLength(10);
+    expect(last.calls).toHaveLength(1);
+  });
+
+  it('treats the no-results answer as empty and other errors as failures', async () => {
+    const empty = mockFetch(() => json({ search_metadata: { status: 'Success' }, error: "Google didn't return any results." }));
+    expect(await createSearchapi({ apiKey: 'sa' }).search!(params(), ctx(empty.fetch))).toEqual([]);
+    const bare = mockFetch(() => json({ search_metadata: { status: 'Success' } }));
+    expect(await createSearchapi({ apiKey: 'sa' }).news!(params(), ctx(bare.fetch))).toEqual([]);
+    const failed = mockFetch(() => json({ error: 'Something went wrong.' }));
+    await expect(createSearchapi({ apiKey: 'sa' }).search!(params(), ctx(failed.fetch))).rejects.toMatchObject({ provider: 'searchapi', code: 'upstream' });
+    const bad = mockFetch(() => json({ error: 'Invalid API key.' }, 401));
+    await expect(createSearchapi({ apiKey: 'bad' }).search!(params(), ctx(bad.fetch))).rejects.toMatchObject({ code: 'auth', status: 401 });
+  });
+
+  it('maps languages to the hl values SearchApi accepts', () => {
+    expect(searchapiHl('en-GB')).toBe('en');
+    expect(searchapiHl('pt_BR')).toBe('pt-br');
+    expect(searchapiHl('he')).toBe('iw');
+    expect(searchapiHl('zh')).toBe('zh-cn');
+    expect(searchapiHl('zh-TW')).toBe('zh-tw');
+    expect(searchapiHl('xx')).toBeUndefined();
+    expect(searchapiHl(undefined)).toBeUndefined();
+  });
+});
