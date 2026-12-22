@@ -19,6 +19,7 @@ import {
   createSpecstream,
   createTavily,
   createTinyfish,
+  createOlostep,
 } from '../src/core/providers/index.ts';
 import type { ProviderContext, ProviderSearchParams } from '../src/core/types.ts';
 import { json, mockFetch } from './helpers.ts';
@@ -761,3 +762,63 @@ describe('tinyfish', () => {
   });
 });
 
+describe('olostep', () => {
+  it('searches /v1/searches with bearer auth and domain filters, and scrapes markdown for crawl', async () => {
+    const { fetch, calls } = mockFetch((url) => {
+      if (url.pathname === '/v1/searches')
+        return json({
+          id: 'search_x',
+          object: 'search',
+          credits_consumed: 15,
+          result: {
+            json_content: null,
+            links: [
+              { url: 'https://a.com/x', title: 'x', description: 'snippet x' },
+              { url: 'https://a.com/y', title: 'y', description: null },
+              { url: '', title: 'No url', description: '' },
+            ],
+          },
+        });
+      if (url.pathname === '/v1/scrapes')
+        return json({ id: 'scrape_x', object: 'scrape', result: { markdown_content: '# md', html_content: null, page_metadata: { status_code: 200, title: 'T' } } });
+      return undefined;
+    });
+    const p = createOlostep({ apiKey: 'olostep_k' });
+    const s = await p.search!(params({ domains: ['a.com', 'b.com'], country: 'DE', languages: ['de'], recency: 'week' }), ctx(fetch));
+    expect(s).toEqual([
+      { title: 'x', url: 'https://a.com/x', snippet: 'snippet x' },
+      { title: 'y', url: 'https://a.com/y', snippet: '' },
+    ]);
+    expect(calls[0].url.toString()).toBe('https://api.olostep.com/v1/searches');
+    expect(calls[0].headers.authorization).toBe('Bearer olostep_k');
+    expect(calls[0].body).toEqual({ query: 'hono workers', limit: 3, include_domains: ['a.com', 'b.com'] });
+
+    await p.search!(params({ maxResults: 50 }), ctx(fetch));
+    expect(calls[1].body).toEqual({ query: 'hono workers', limit: 25 });
+
+    const c = await p.crawl!('https://a.com/x', ctx(fetch));
+    expect(c).toEqual({ url: 'https://a.com/x', title: 'T', content: '# md' });
+    expect(calls[2].url.toString()).toBe('https://api.olostep.com/v1/scrapes');
+    expect(calls[2].body).toEqual({ url_to_scrape: 'https://a.com/x', formats: ['markdown'] });
+    expect(calls[2].headers.authorization).toBe('Bearer olostep_k');
+  });
+
+  it('maps HTTP errors and an empty page', async () => {
+    const p = createOlostep({ apiKey: 'k', baseUrl: 'https://olostep.test/' });
+    for (const [status, code] of [
+      [401, 'auth'],
+      [402, 'bad_request'],
+      [429, 'rate_limit'],
+      [504, 'upstream'],
+    ] as const) {
+      const m = mockFetch(() => json({ object: 'error', code: 'x', status, title: 'nope' }, status));
+      const err = await p.search!(params(), ctx(m.fetch)).catch((e: unknown) => e);
+      expect(err).toBeInstanceOf(ProviderError);
+      expect((err as ProviderError).code).toBe(code);
+      expect(m.calls[0].url.toString()).toBe('https://olostep.test/v1/searches');
+    }
+
+    const empty = mockFetch(() => json({ result: { markdown_content: null, page_metadata: { status_code: 200 } } }));
+    await expect(p.crawl!('https://a.com', ctx(empty.fetch))).rejects.toMatchObject({ code: 'empty' });
+  });
+});

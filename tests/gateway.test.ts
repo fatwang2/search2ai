@@ -141,6 +141,7 @@ describe('configFromEnv', () => {
       SPECSTREAM_API_KEY: 'ss',
       SOFYA_API_KEY: 'sf',
       TINYFISH_API_KEY: 'tf',
+      OLOSTEP_API_KEY: 'ol',
       MAX_RESULTS: '7',
       CRAWL_RESULTS: '2',
       FALLBACK_ON_EMPTY: 'true',
@@ -162,6 +163,7 @@ describe('configFromEnv', () => {
     expect(cfg.providers.specstream).toEqual({ apiKey: 'ss', gl: 'cn', hl: 'zh' });
     expect(cfg.providers.sofya).toEqual({ apiKey: 'sf' });
     expect(cfg.providers.tinyfish).toEqual({ apiKey: 'tf', gl: 'cn', hl: 'zh' });
+    expect(cfg.providers.olostep).toEqual({ apiKey: 'ol' });
     expect(cfg.providers.jina).toBeUndefined();
     expect(cfg).toMatchObject({ maxResults: 7, crawlResults: 2, fallbackOnEmpty: true, timeoutMs: 5000, cacheTtlSeconds: 30 });
   });
