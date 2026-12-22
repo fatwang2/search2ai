@@ -135,7 +135,7 @@ export function configFromEnv(env: Env): GatewayConfig {
   if (nestdaddy) providers.nestdaddy = { apiKey: nestdaddy, gl, hl };
 
   const tinyfish = pick(env, 'TINYFISH_KEY', 'TINYFISH_API_KEY');
-  if (tinyfish) providers.tinyfish = { apiKey: tinyfish, gl, hl, timeoutMs: num(pick(env, 'PROVIDER_TIMEOUT_MS')) };
+  if (tinyfish) providers.tinyfish = { apiKey: tinyfish, gl, hl };
 
   // 抓取类 provider 可免 key 使用, 但只有显式配置(key 或写进链里)才启用, 不做默认外呼
   const jinaKey = pick(env, 'JINA_KEY', 'JINA_API_KEY');

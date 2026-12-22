@@ -115,6 +115,13 @@ describe('createGateway', () => {
     const r = await g.crawl({ url: 'https://p.com' });
     expect(r).toMatchObject({ object: 'crawl', provider: 'search1api', url: 'https://p.com', title: 'P', content: 'body' });
   });
+
+  it('sizes the TinyFish per-URL fetch budget from the gateway timeout', async () => {
+    const { fetch, calls } = mockFetch(() => json({ results: [{ url: 'https://p.com', text: 'body' }], errors: [] }));
+    const g = createGateway({ timeoutMs: 5000, providers: { tinyfish: { apiKey: 'k' } }, fetch });
+    await g.crawl({ url: 'https://p.com' });
+    expect(calls[0].body).toMatchObject({ per_url_timeout_ms: 2000 });
+  });
 });
 
 describe('configFromEnv', () => {
@@ -154,7 +161,7 @@ describe('configFromEnv', () => {
     expect(cfg.providers.autom).toEqual({ apiKey: 'au', gl: 'cn', hl: 'zh' });
     expect(cfg.providers.specstream).toEqual({ apiKey: 'ss', gl: 'cn', hl: 'zh' });
     expect(cfg.providers.sofya).toEqual({ apiKey: 'sf' });
-    expect(cfg.providers.tinyfish).toEqual({ apiKey: 'tf', gl: 'cn', hl: 'zh', timeoutMs: 5000 });
+    expect(cfg.providers.tinyfish).toEqual({ apiKey: 'tf', gl: 'cn', hl: 'zh' });
     expect(cfg.providers.jina).toBeUndefined();
     expect(cfg).toMatchObject({ maxResults: 7, crawlResults: 2, fallbackOnEmpty: true, timeoutMs: 5000, cacheTtlSeconds: 30 });
   });

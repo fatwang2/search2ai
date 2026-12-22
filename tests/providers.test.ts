@@ -721,10 +721,10 @@ describe('tinyfish', () => {
 
   it('keeps the per-URL fetch budget under the gateway timeout', async () => {
     const page = () => json({ results: [{ url: 'https://a.com/x', text: '# md' }], errors: [] });
-    for (const [timeoutMs, budget] of [[undefined, 12000], [5000, 2000], [60000, 12000], [2000, 1]] as const) {
+    for (const [timeoutMs, budget] of [[undefined, 12000], [5000, 2000], [5000.5, 2000], [60000, 12000], [3500, undefined]] as const) {
       const { fetch, calls } = mockFetch(page);
       await createTinyfish({ apiKey: 'k', timeoutMs }).crawl!('https://a.com/x', ctx(fetch));
-      expect(calls[0].body).toMatchObject({ per_url_timeout_ms: budget });
+      expect((calls[0].body as { per_url_timeout_ms?: number }).per_url_timeout_ms).toBe(budget);
     }
   });
 

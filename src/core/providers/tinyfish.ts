@@ -38,7 +38,7 @@ interface TinyfishPageError {
 /** query 与 include_domains 的长度上限 */
 const MAX_QUERY_CHARS = 2000;
 const MAX_DOMAINS_CHARS = 1000;
-/** 单页抓取预算: 比网关超时少 3s, 最多 12s(默认网关超时为 15s) */
+/** 单页抓取预算: 比网关超时少 3s, 最多 12s(默认网关超时为 15s); 不足 1s 时不发送, 用服务端默认 */
 const MAX_PER_URL_TIMEOUT_MS = 12_000;
 const TIMEOUT_HEADROOM_MS = 3_000;
 const DEFAULT_TIMEOUT_MS = 15_000;
@@ -68,7 +68,8 @@ export function createTinyfish(opts: TinyfishOptions): SearchProvider {
   const fetchBase = (opts.fetchBaseUrl ?? 'https://api.fetch.tinyfish.ai').replace(/\/+$/, '');
   const apiKey = opts.apiKey.trim();
   const gatewayTimeout = opts.timeoutMs && opts.timeoutMs > 0 ? opts.timeoutMs : DEFAULT_TIMEOUT_MS;
-  const perUrlTimeoutMs = Math.max(1, Math.min(MAX_PER_URL_TIMEOUT_MS, gatewayTimeout - TIMEOUT_HEADROOM_MS));
+  const budget = Math.floor(Math.min(MAX_PER_URL_TIMEOUT_MS, gatewayTimeout - TIMEOUT_HEADROOM_MS));
+  const perUrlTimeoutMs = budget >= 1000 ? budget : undefined;
   const headers = jsonHeaders({ 'X-API-Key': apiKey, 'X-TF-Client-Name': 'search2ai' });
 
   function checkKey(): void {

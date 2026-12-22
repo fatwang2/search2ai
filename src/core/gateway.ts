@@ -79,7 +79,9 @@ export function createGateway(config: GatewayConfig): Gateway {
   const instances = new Map<string, SearchProvider>();
   for (const name of defaultPriority) {
     const opts = config.providers[name];
-    if (opts) instances.set(name, createProvider(name, opts as never));
+    // TinyFish sizes its per-URL fetch budget from the gateway timeout.
+    const withTimeout = name === 'tinyfish' ? { timeoutMs: config.timeoutMs, ...opts } : opts;
+    if (opts) instances.set(name, createProvider(name, withTimeout as never));
   }
 
   const fetchFn: typeof fetch = config.fetch ?? ((input, init) => globalThis.fetch(input, init));
