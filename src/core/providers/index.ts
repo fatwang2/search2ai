@@ -21,6 +21,7 @@ import { createSerper, type SerperOptions } from './serper.ts';
 import { createSofya, type SofyaOptions } from './sofya.ts';
 import { createSpecstream, type SpecstreamOptions } from './specstream.ts';
 import { createTavily, type TavilyOptions } from './tavily.ts';
+import { createTinyfish, type TinyfishOptions } from './tinyfish.ts';
 import type { Operation, ProviderInfo, SearchProvider } from '../types.ts';
 
 export interface ProviderOptionsMap {
@@ -44,6 +45,7 @@ export interface ProviderOptionsMap {
   sofya: SofyaOptions;
   monid: MonidOptions;
   nestdaddy: NestdaddyOptions;
+  tinyfish: TinyfishOptions;
 }
 
 export type ProviderName = keyof ProviderOptionsMap;
@@ -71,6 +73,7 @@ export const providerFactories: Factories = {
   sofya: createSofya,
   monid: createMonid,
   nestdaddy: createNestdaddy,
+  tinyfish: createTinyfish,
 };
 
 /** 未显式指定链时的默认优先级(只取已配置的) */
@@ -90,6 +93,7 @@ export const defaultPriority: ProviderName[] = [
   'specstream',
   'sofya',
   'nestdaddy',
+  'tinyfish',
   'jina',
   'firecrawl',
   'parallel',
@@ -130,6 +134,7 @@ export type {
   KeenableOptions,
   MonidOptions,
   NestdaddyOptions,
+  TinyfishOptions,
   OutcrawlOptions,
   Search1apiOptions,
   SearxngOptions,
@@ -139,4 +144,4 @@ export type {
   SpecstreamOptions,
   TavilyOptions,
 };
-export { createParallel, createBrave, createAutom, createCloro, createContext, createExa, createFirecrawl, createGoogle, createJina, createKeenable, createOutcrawl, createSearch1api, createSearxng, createSerpapi, createSerper, createSofya, createSpecstream, createTavily, createMonid, createNestdaddy };
+export { createParallel, createBrave, createAutom, createCloro, createContext, createExa, createFirecrawl, createGoogle, createJina, createKeenable, createOutcrawl, createSearch1api, createSearxng, createSerpapi, createSerper, createSofya, createSpecstream, createTavily, createMonid, createNestdaddy, createTinyfish };

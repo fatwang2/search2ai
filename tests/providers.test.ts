@@ -18,6 +18,7 @@ import {
   createSofya,
   createSpecstream,
   createTavily,
+  createTinyfish,
 } from '../src/core/providers/index.ts';
 import type { ProviderContext, ProviderSearchParams } from '../src/core/types.ts';
 import { json, mockFetch } from './helpers.ts';
@@ -672,3 +673,79 @@ describe('nestdaddy', () => {
     expect(many.map((r) => r.title)).toEqual(['in']);
   });
 });
+
+describe('tinyfish', () => {
+  const row = (n: string, extra: Record<string, unknown> = {}) => ({ position: 1, site_name: 'A', title: n, url: `https://a.com/${n}`, snippet: `snippet ${n}`, ...extra });
+
+  it('searches with the key header, filters and locale, and maps news and crawl', async () => {
+    const { fetch, calls } = mockFetch((url) => {
+      if (url.host === 'api.search.tinyfish.ai')
+        return json({ query: 'q', results: [row('x', { date: '2026-05-06' }), row('y'), { title: 'No url' }, row('z', { url: 'javascript:alert(1)' }), row('w')], total_results: 5, page: 0 });
+      if (url.host === 'api.fetch.tinyfish.ai')
+        return json({ results: [{ url: 'https://a.com/x', final_url: 'https://www.a.com/x', title: 'T', text: '# md' }], errors: [] });
+      return undefined;
+    });
+    const p = createTinyfish({ apiKey: ' tf_k\n', gl: 'cn', hl: 'zh' });
+    const s = await p.search!(params({ maxResults: 2, domains: ['a.com', 'b.com'], country: 'de', languages: ['de-DE'], recency: 'week' }), ctx(fetch));
+    expect(s).toEqual([
+      { title: 'x', url: 'https://a.com/x', snippet: 'snippet x', date: '2026-05-06' },
+      { title: 'y', url: 'https://a.com/y', snippet: 'snippet y' },
+    ]);
+    const q = Object.fromEntries(calls[0].url.searchParams);
+    expect(calls[0].url.origin + calls[0].url.pathname).toBe('https://api.search.tinyfish.ai/');
+    expect(q).toEqual({ query: 'hono workers', domain_type: 'web', location: 'DE', language: 'de', include_domains: 'a.com,b.com', recency_minutes: '10080' });
+    expect(calls[0].headers['x-api-key']).toBe('tf_k');
+    expect(calls[0].headers['x-tf-client-name']).toBe('search2ai');
+    expect(calls[0].init.redirect).toBe('manual');
+
+    await p.news!(params(), ctx(fetch));
+    expect(Object.fromEntries(calls[1].url.searchParams)).toEqual({ query: 'hono workers', domain_type: 'news', location: 'CN', language: 'zh' });
+
+    const c = await p.crawl!('https://a.com/x', ctx(fetch));
+    expect(c).toEqual({ url: 'https://www.a.com/x', title: 'T', content: '# md' });
+    expect(calls[2].url.toString()).toBe('https://api.fetch.tinyfish.ai/');
+    expect(calls[2].body).toEqual({ urls: ['https://a.com/x'], format: 'markdown', per_url_timeout_ms: 12000 });
+    expect(calls[2].headers['x-api-key']).toBe('tf_k');
+  });
+
+  it('sends explicit date ranges instead of recency, and cuts long queries', async () => {
+    const { fetch, calls } = mockFetch(() => json({ results: [] }));
+    const p = createTinyfish({ apiKey: 'k' });
+    expect(await p.search!(params({ query: 'q'.repeat(2500), recency: 'day', afterDate: '2026-10-01', beforeDate: '2026-10-07' }), ctx(fetch))).toEqual([]);
+    const q = Object.fromEntries(calls[0].url.searchParams);
+    expect(q).toEqual({ query: 'q'.repeat(2000), domain_type: 'web', after_date: '2026-10-01', before_date: '2026-10-07' });
+  });
+
+  it('maps HTTP, per-URL and domain-limit errors', async () => {
+    const p = createTinyfish({ apiKey: 'k' });
+    const unauthorized = mockFetch(() => json({ error: 'bad key' }, 401));
+    await expect(p.search!(params(), ctx(unauthorized.fetch))).rejects.toMatchObject({ code: 'auth', status: 401 });
+    const redirect = mockFetch(() => new Response(null, { status: 302, headers: { location: 'https://elsewhere.example/' } }));
+    await expect(p.search!(params(), ctx(redirect.fetch))).rejects.toMatchObject({ status: 302 });
+    expect(redirect.calls).toHaveLength(1);
+
+    const pageError = mockFetch(() => json({ results: [], errors: [{ url: 'https://a.com/x', error: 'timeout' }] }));
+    await expect(p.crawl!('https://a.com/x', ctx(pageError.fetch))).rejects.toMatchObject({ code: 'timeout', message: 'tinyfish: timeout' });
+    const blocked = mockFetch(() => json({ results: [], errors: [{ url: 'https://a.com/x', error: 'bot_blocked' }] }));
+    await expect(p.crawl!('https://a.com/x', ctx(blocked.fetch))).rejects.toMatchObject({ code: 'upstream', message: 'tinyfish: bot_blocked' });
+    const empty = mockFetch(() => json({ results: [{ url: 'https://a.com/x', text: '' }], errors: [] }));
+    await expect(p.crawl!('https://a.com/x', ctx(empty.fetch))).rejects.toMatchObject({ code: 'empty' });
+
+    const many = mockFetch(() => json({ results: [] }));
+    const domains = Array.from({ length: 80 }, (_, i) => `domain-${i}.example.com`);
+    await expect(p.search!(params({ domains }), ctx(many.fetch))).rejects.toMatchObject({ code: 'unsupported' });
+    expect(many.calls).toHaveLength(0);
+  });
+
+  it('refuses a malformed key before any request, without echoing it', async () => {
+    for (const apiKey of ['tf-SEC\nRETKEY', 'tf-SEC\rRETKEY', 'tf-SECRÉTKEY', 'tf SECRETKEY']) {
+      const { fetch, calls } = mockFetch(() => json({ results: [] }));
+      const p = createTinyfish({ apiKey });
+      const err = await p.search!(params(), ctx(fetch)).catch((e: unknown) => e as Error);
+      expect(err).toMatchObject({ code: 'auth', message: 'tinyfish: API key is malformed' });
+      await expect(p.crawl!('https://a.com/x', ctx(fetch))).rejects.toMatchObject({ code: 'auth' });
+      expect(calls).toHaveLength(0);
+    }
+  });
+});
+
