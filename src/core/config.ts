@@ -61,7 +61,7 @@ function bool(v: string | undefined): boolean | undefined {
  * 支持的环境变量:
  * - SEARCH_SERVICE / NEWS_SERVICE / CRAWL_SERVICE: 逗号分隔的 provider 顺序
  * - SEARCH1API_KEY(+SEARCH1API_SERVICE), TAVILY_KEY, BRAVE_KEY, EXA_KEY, SERPER_KEY, SERPAPI_KEY,
- *   GOOGLE_KEY + GOOGLE_CX, SEARXNG_BASE_URL, OUTCRAWL_KEY, CLORO_KEY, AUTOM_KEY, SPECSTREAM_KEY, SOFYA_KEY, JINA_KEY, FIRECRAWL_KEY / FIRECRAWL_BASE_URL
+ *   GOOGLE_KEY + GOOGLE_CX, SEARXNG_BASE_URL, OUTCRAWL_KEY, CLORO_KEY, AUTOM_KEY, SPECSTREAM_KEY, SOFYA_KEY, TINYFISH_KEY, JINA_KEY, FIRECRAWL_KEY / FIRECRAWL_BASE_URL
  *   (以上 *_KEY 也接受 *_API_KEY 写法)
  * - MONID_API_KEY
  * - NESTDADDY_KEY
@@ -133,6 +133,9 @@ export function configFromEnv(env: Env): GatewayConfig {
 
   const nestdaddy = pick(env, 'NESTDADDY_KEY', 'NESTDADDY_API_KEY');
   if (nestdaddy) providers.nestdaddy = { apiKey: nestdaddy, gl, hl };
+
+  const tinyfish = pick(env, 'TINYFISH_KEY', 'TINYFISH_API_KEY');
+  if (tinyfish) providers.tinyfish = { apiKey: tinyfish, gl, hl };
 
   // 抓取类 provider 可免 key 使用, 但只有显式配置(key 或写进链里)才启用, 不做默认外呼
   const jinaKey = pick(env, 'JINA_KEY', 'JINA_API_KEY');

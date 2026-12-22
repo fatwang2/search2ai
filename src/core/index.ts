@@ -36,6 +36,7 @@ export {
   createSerpapi,
   createSerper,
   createSofya,
+  createTinyfish,
   createSpecstream,
   createTavily,
   type ProviderName,
@@ -55,6 +56,7 @@ export {
   type SerpapiOptions,
   type SerperOptions,
   type SofyaOptions,
+  type TinyfishOptions,
   type SpecstreamOptions,
   type TavilyOptions,
 } from './providers/index.ts';
