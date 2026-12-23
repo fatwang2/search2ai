@@ -65,7 +65,7 @@ function bool(v: string | undefined): boolean | undefined {
  *   (以上 *_KEY 也接受 *_API_KEY 写法)
  * - MONID_API_KEY
  * - NESTDADDY_KEY
- * - CONTEXT_DEV_API_KEY
+ * - CONTEXT_DEV_API_KEY (+ CONTEXT_DEV_DOMAIN_FILTERS=true to send domain filters as includeDomains)
  * - parallel 免 key, 写进 SEARCH_SERVICE / CRAWL_SERVICE 即启用
  * - KEENABLE_KEY 可选; 不填 key 时把 keenable 写进 SEARCH_SERVICE / CRAWL_SERVICE 即免 key 启用
  * - MAX_RESULTS, CRAWL_RESULTS, GL, HL, FALLBACK_ON_EMPTY, PROVIDER_TIMEOUT_MS, CACHE_TTL
@@ -93,7 +93,8 @@ export function configFromEnv(env: Env): GatewayConfig {
   if (exa) providers.exa = { apiKey: exa };
 
   const context = pick(env, 'CONTEXT_DEV_API_KEY');
-  if (context) providers.context = { apiKey: context };
+  const contextDomainFilters = bool(pick(env, 'CONTEXT_DEV_DOMAIN_FILTERS'));
+  if (context) providers.context = contextDomainFilters ? { apiKey: context, domainFilters: true } : { apiKey: context };
 
   const serper = pick(env, 'SERPER_KEY', 'SERPER_API_KEY');
   if (serper) providers.serper = { apiKey: serper, gl, hl };

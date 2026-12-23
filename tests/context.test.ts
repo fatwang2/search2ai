@@ -177,3 +177,109 @@ describe('Context native gateway integration', () => {
     expect(requests.map((r) => r.path)).toEqual(['/v1/web/search']);
   });
 });
+
+describe('Context domain filters (opt-in)', () => {
+  const enabled = (extra: Partial<GatewayConfig> = {}) => createGateway({ providers: { context: { apiKey: secret, domainFilters: true } }, fetch: routedFetch, ...extra });
+  const domainRows = [
+    { ...row, url: 'https://docs.nodejs.org/api/' },
+    { ...row, url: 'https://nodejs.org.evil.example/' },
+    { ...row, url: 'https://notnodejs.org/' },
+    { ...row, url: 'https://nodejs.org/' },
+    { ...row, url: 'https://docs.nodejs.org./api/' },
+    { ...row, url: 'https://nodejs.org../' },
+  ];
+  const contextCalls = () => requests.filter((r) => r.path === '/v1/web/search');
+
+  it('accepts true, 1, yes and on (the shared bool setting), treats unset, empty and unknown values as off, and needs a key', () => {
+    expect(configFromEnv({ CONTEXT_DEV_API_KEY: secret }).providers.context).toEqual({ apiKey: secret });
+    for (const value of ['', 'false', '0', 'enabled']) {
+      expect(configFromEnv({ CONTEXT_DEV_API_KEY: secret, CONTEXT_DEV_DOMAIN_FILTERS: value }).providers.context).toEqual({ apiKey: secret });
+    }
+    for (const value of ['true', '1', 'yes', 'on', 'TRUE']) {
+      expect(configFromEnv({ CONTEXT_DEV_API_KEY: secret, CONTEXT_DEV_DOMAIN_FILTERS: value }).providers.context).toEqual({ apiKey: secret, domainFilters: true });
+    }
+    expect(configFromEnv({ CONTEXT_DEV_DOMAIN_FILTERS: 'true' }).providers).not.toHaveProperty('context');
+  });
+
+  it('refuses domain filters when the flag is unset or off, with no request', async () => {
+    const off = createGateway({ providers: { context: { apiKey: secret, domainFilters: false } }, fetch: routedFetch });
+    for (const g of [gateway(), off]) {
+      await expect(g.search({ query: 'node', search_domain_filter: ['nodejs.org'] })).rejects.toMatchObject({ warnings: [{ provider: 'context', code: 'unsupported' }] });
+    }
+    expect(requests).toHaveLength(0);
+  });
+
+  it('sends a domain-only search as top-level includeDomains and keeps only the allowed hosts', async () => {
+    response = { results: domainRows };
+    const result = await enabled().search({ query: 'node docs', max_results: 4, search_domain_filter: ['NodeJS.org', 'nodejs.org', 'xn--bcher-kva.de'] });
+    expect(requests).toHaveLength(1);
+    expect(requests[0]).toMatchObject({ path: '/v1/web/search', authorization: `Bearer ${secret}`, body: { query: 'node docs', numResults: 4, highlightsOptions: { enabled: true }, includeDomains: ['nodejs.org', 'xn--bcher-kva.de'] } });
+    expect(result.results.map((r) => r.url)).toEqual(['https://docs.nodejs.org/api/', 'https://nodejs.org/', 'https://docs.nodejs.org./api/']);
+  });
+
+  it('refuses mixed filters and invalid domain lists before any request', async () => {
+    const cases: Array<Record<string, unknown>> = [
+      { search_domain_filter: ['nodejs.org'], country: 'US' },
+      { search_domain_filter: ['nodejs.org', '0x7f.0x1'] },
+      ...['https://nodejs.org', 'nodejs.org/docs', 'nodejs.org.', '*.nodejs.org', 'localhost', 'nodejs.org,evil.example', '\u212Aubuntu.com', '0x7f.0x1', '127.1', '0177.0.0.1']
+        .map((domain) => ({ search_domain_filter: [domain] })),
+    ];
+    for (const extra of cases) {
+      await expect(enabled().search({ query: 'node', ...extra })).rejects.toMatchObject({ warnings: [{ provider: 'context' }] });
+    }
+    expect(requests).toHaveLength(0);
+  });
+
+  it('keeps subdomains and drops lookalikes before any page is crawled', async () => {
+    const crawled: string[] = [];
+    const withJina: typeof fetch = async (input, init) => {
+      const url = typeof input === 'string' ? input : input instanceof URL ? input.href : input.url;
+      if (!url.startsWith('https://r.jina.ai/')) return routedFetch(input, init);
+      const target = url.slice('https://r.jina.ai/'.length);
+      crawled.push(target);
+      return Response.json({ data: { url: target, title: 'Page', content: 'page body' } });
+    };
+    response = { results: domainRows };
+    const g = createGateway({ providers: { context: { apiKey: secret, domainFilters: true }, jina: {} }, chain: ['context'], chains: { crawl: ['jina'] }, fetch: withJina });
+    const result = await g.search({ query: 'node', max_results: 4, crawl_results: 4, search_domain_filter: ['nodejs.org'] });
+    expect(result.results.map((r) => r.url)).toEqual(['https://docs.nodejs.org/api/', 'https://nodejs.org/', 'https://docs.nodejs.org./api/']);
+    expect(result.results.map((r) => r.content)).toEqual(['page body', 'page body', 'page body']);
+    expect(crawled).toEqual(['https://docs.nodejs.org/api/', 'https://nodejs.org/', 'https://docs.nodejs.org./api/']);
+  });
+
+  it('keeps the domain-search cache key apart across the flag, and leaves unfiltered keys unchanged', async () => {
+    const store = new Map<string, string>();
+    const shared = { get: async (key: string) => store.get(key) ?? null, set: async (key: string, value: string) => { store.set(key, value); } };
+    const withFlag = (on: boolean) => createGateway({
+      providers: { context: on ? { apiKey: secret, domainFilters: true } : { apiKey: secret }, tavily: { apiKey: 'backup' } },
+      chain: ['context', 'tavily'],
+      fetch: routedFetch,
+      cache: shared,
+      cacheTtlSeconds: 60,
+    });
+    const on = withFlag(true);
+    const off = withFlag(false);
+    const domain = { query: 'node', search_domain_filter: ['nodejs.org'] };
+    response = { results: domainRows };
+
+    // An enabled result must not be replayed to a gateway without the flag.
+    expect(await on.search(domain)).toMatchObject({ provider: 'context' });
+    expect(await off.search(domain)).toMatchObject({ provider: 'tavily', warnings: [{ provider: 'context', code: 'unsupported' }] });
+    expect(contextCalls()).toHaveLength(1);
+
+    // A fallback cached without the flag must not satisfy an enabled gateway.
+    store.clear();
+    requests = [];
+    await off.search(domain);
+    expect(await on.search(domain)).toMatchObject({ provider: 'context' });
+    expect(contextCalls()).toHaveLength(1);
+
+    // Unfiltered searches keep the original key and are still shared across the flag.
+    store.clear();
+    requests = [];
+    await off.search({ query: 'node' });
+    expect(await on.search({ query: 'node' })).toMatchObject({ cached: true });
+    expect([...store.keys()]).toEqual([`search:${JSON.stringify([['node'], { maxResults: 10 }, ['context', 'tavily']])}`]);
+    expect(requests).toHaveLength(1);
+  });
+});

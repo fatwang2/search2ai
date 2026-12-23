@@ -228,6 +228,7 @@ CRAWL_SERVICE=search1api,jina
 
 - Google 每个查询最多返回 10 条；Brave、Tavily、Outcrawl、Sofya 的当前适配器最多返回 20 条，Autom 适配器最多返回 20 条（两页），cloro 适配器最多返回 20 条（两页），设置时间过滤时最多 10 条（一页）。TinyFish 适配器每个查询只读取一页结果。其他服务也可能返回少于请求数量的结果。
 - 部分后端只使用语言数组中的第一项；部分域名过滤通过 `site:` 搜索操作符实现。
+- Context.dev 仅在设置 `CONTEXT_DEV_DOMAIN_FILTERS=true` 后支持 `search_domain_filter`（默认关闭）。请使用 `docs.python.org` 这样的纯 ASCII 主机名，国际化域名请使用 Punycode。Context.dev 的结果仅保留指定主机及其子域名。带过滤条件的 Context.dev 请求可能消耗额度，包括回退时发出的请求。此适配器仍不支持其他严格过滤条件。
 - 时间范围可能近似映射，例如将 `hour` 按天处理。当前显式日期范围由 Tavily、Brave、Exa、cloro、Autom、Keenable、SpecStream、Sofya、TinyFish 适配器传递（cloro 和 Autom 仅限搜索；SpecStream 以 `after:` / `before:` 操作符传递）。
 - 当前 Exa 适配器不处理国家或语言过滤；Search1API 适配器不处理国家或显式日期范围；Outcrawl 适配器不处理国家、语言或时间过滤；cloro 适配器只在搜索中处理时间过滤，新闻不处理；Keenable 适配器不处理国家或语言过滤，多个域名时返回 `unsupported` 错误；SpecStream 适配器多个域名时同样返回 `unsupported` 错误；Sofya 适配器不处理国家或语言过滤，域名超过 10 个时返回 `unsupported` 错误；TinyFish 适配器在域名列表超过 1,000 个字符时返回 `unsupported` 错误，未设置国家和语言时默认美国 / 英文。未实现的过滤参数可能被忽略，并不一定触发回退。
 
