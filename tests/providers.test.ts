@@ -803,6 +803,23 @@ describe('searchapi', () => {
     });
   });
 
+  it('leaves inline base64 images out of web and news results', async () => {
+    const image = 'data:image/png;base64,iVBORw0KGgo=';
+    const { fetch } = mockFetch(() =>
+      json({
+        knowledge_graph: { title: 'Cake', image },
+        organic_results: [
+          { title: 'Cake', link: 'https://a.com/cake', snippet: 'A recipe.', favicon: image, thumbnail: image, images: [{ image }] },
+        ],
+      })
+    );
+    const p = createSearchapi({ apiKey: 'sa' });
+    for (const out of [await p.search!(params(), ctx(fetch)), await p.news!(params(), ctx(fetch))]) {
+      expect(JSON.stringify(out)).not.toContain('data:image');
+      expect(out).toEqual([{ title: 'Cake', url: 'https://a.com/cake', snippet: 'A recipe.' }]);
+    }
+  });
+
   it('checks goto redirects against the domain field while a domain filter is active', async () => {
     const { fetch, calls } = mockFetch(() =>
       json({
