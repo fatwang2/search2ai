@@ -94,6 +94,7 @@ export function createGateway(config: GatewayConfig): Gateway {
   const cache = cacheTtl > 0 ? (config.cache ?? new MemoryCache()) : undefined;
   const defaultMax = clamp(config.maxResults ?? 10, 1, MAX_RESULTS_LIMIT);
   const defaultCrawl = clamp(config.crawlResults ?? 0, 0, 10);
+  const contextDomainFilters = config.providers.context?.domainFilters === true;
 
   function chainNames(op: Operation, override?: string[]): string[] {
     if (override && override.length) {
@@ -209,7 +210,11 @@ export function createGateway(config: GatewayConfig): Gateway {
       const sessionAware = names.includes('parallel') || (enriching && optionalChainNames('crawl').includes('parallel'));
       if (sessionAware) claim();
       const maxChars = req.max_tokens_per_page ? req.max_tokens_per_page * 4 : undefined;
-      const cacheKey = `${op}:${JSON.stringify([queries, params, names])}`;
+      // An opted-in domain search gets its own key, so a gateway without the flag neither reads nor writes it.
+      const domainScoped = contextDomainFilters && params.domains !== undefined && names.includes('context');
+      const cacheKey = domainScoped
+        ? `${op}:${JSON.stringify([queries, params, names, 'context-domain-filters'])}`
+        : `${op}:${JSON.stringify([queries, params, names])}`;
 
       const response = await withCache(cacheKey, async () => {
         const settled = await Promise.allSettled(
