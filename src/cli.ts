@@ -9,6 +9,7 @@ import { existsSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { serve } from '@hono/node-server';
 import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js';
+import { claudeMemConfigFromEnv } from './core/claude-mem.ts';
 import { createAppFromEnv, createGatewayFromEnv } from './hono.ts';
 import { createMcpServer } from './mcp/server.ts';
 import { version } from './version.ts';
@@ -67,7 +68,8 @@ async function main(): Promise<void> {
 
   if (cmd === 'mcp') {
     const gateway = createGatewayFromEnv(process.env);
-    const server = createMcpServer(gateway, version);
+    const claudeMem = claudeMemConfigFromEnv(process.env);
+    const server = createMcpServer(gateway, version, claudeMem.enabled ? { claudeMem } : undefined);
     await server.connect(new StdioServerTransport());
     return;
   }

@@ -8,6 +8,7 @@
  */
 import type { Hono } from 'hono';
 import { chatProxyConfigFromEnv } from './chat/upstream.ts';
+import { claudeMemConfigFromEnv } from './core/claude-mem.ts';
 import { configFromEnv, type Env, type GatewayConfig } from './core/config.ts';
 import { createGateway, type Gateway } from './core/gateway.ts';
 import type { Cache } from './core/types.ts';
@@ -47,10 +48,13 @@ export function createGatewayFromEnv(env: Env, overrides: Partial<GatewayConfig>
 /** 从环境变量组装完整的 Hono app(网关 + MCP + 按需的聊天代理) */
 export function createAppFromEnv(env: Env, options: FromEnvOptions = {}): Hono {
   const gateway = createGatewayFromEnv(env, { ...(options.gateway ?? {}), cache: options.cache ?? options.gateway?.cache });
+  const envClaudeMem = claudeMemConfigFromEnv(env);
+  const claudeMem = options.app?.claudeMem ?? (envClaudeMem.enabled ? envClaudeMem : undefined);
   return createApp({
     gateway,
     authKeys: parseAuthKeys(env),
     chatProxy: chatProxyConfigFromEnv(env),
     ...(options.app ?? {}),
+    ...(claudeMem ? { claudeMem } : {}),
   });
 }

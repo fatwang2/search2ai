@@ -17,6 +17,7 @@ import { cors } from 'hono/cors';
 import { HTTPException } from 'hono/http-exception';
 import { createChatProxy } from '../chat/proxy.ts';
 import { UpstreamError, proxyPassthrough, resolveApiKey, type ChatProxyConfig } from '../chat/upstream.ts';
+import type { ClaudeMemConfig } from '../core/claude-mem.ts';
 import { GatewayError } from '../core/errors.ts';
 import type { Gateway } from '../core/gateway.ts';
 import { CrawlRequestSchema, SearchRequestSchema } from '../core/schema.ts';
@@ -35,6 +36,8 @@ export interface AppOptions {
   chatProxy?: ChatProxyConfig;
   /** 是否挂载 /mcp, 默认 true */
   mcp?: boolean;
+  /** 可选的 Claude-Mem (:37777) MCP 记忆桥配置(默认关闭) */
+  claudeMem?: ClaudeMemConfig;
   /** 自定义 fetch(聊天代理与透传使用) */
   fetch?: typeof fetch;
 }
@@ -138,7 +141,7 @@ export function createApp(opts: AppOptions): Hono {
     // 无状态模式: SDK 要求每个请求使用新的 transport, 这里连 server 也一起新建(注册 3 个工具, 开销可忽略)。
     // 适合 Workers 等无长驻进程的环境; 响应用 JSON 而非 SSE, curl 也能直接读。
     app.all('/mcp', async (c) => {
-      const mcpServer = createMcpServer(gateway, version);
+      const mcpServer = createMcpServer(gateway, version, opts.claudeMem?.enabled ? { claudeMem: opts.claudeMem } : undefined);
       const transport = new WebStandardStreamableHTTPServerTransport({ sessionIdGenerator: undefined, enableJsonResponse: true });
       await mcpServer.connect(transport);
       try {
