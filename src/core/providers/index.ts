@@ -15,6 +15,7 @@ import { createMonid, type MonidOptions } from './monid.ts';
 import { createNestdaddy, type NestdaddyOptions } from './nestdaddy.ts';
 import { createOutcrawl, type OutcrawlOptions } from './outcrawl.ts';
 import { createSearch1api, type Search1apiOptions } from './search1api.ts';
+import { createSearchapi, type SearchapiOptions } from './searchapi.ts';
 import { createSearxng, type SearxngOptions } from './searxng.ts';
 import { createSerpapi, type SerpapiOptions } from './serpapi.ts';
 import { createSerper, type SerperOptions } from './serper.ts';
@@ -46,6 +47,7 @@ export interface ProviderOptionsMap {
   monid: MonidOptions;
   nestdaddy: NestdaddyOptions;
   tinyfish: TinyfishOptions;
+  searchapi: SearchapiOptions;
 }
 
 export type ProviderName = keyof ProviderOptionsMap;
@@ -74,6 +76,7 @@ export const providerFactories: Factories = {
   monid: createMonid,
   nestdaddy: createNestdaddy,
   tinyfish: createTinyfish,
+  searchapi: createSearchapi,
 };
 
 /** 未显式指定链时的默认优先级(只取已配置的) */
@@ -94,6 +97,7 @@ export const defaultPriority: ProviderName[] = [
   'sofya',
   'nestdaddy',
   'tinyfish',
+  'searchapi',
   'jina',
   'firecrawl',
   'parallel',
@@ -137,6 +141,7 @@ export type {
   TinyfishOptions,
   OutcrawlOptions,
   Search1apiOptions,
+  SearchapiOptions,
   SearxngOptions,
   SerpapiOptions,
   SerperOptions,
@@ -144,4 +149,4 @@ export type {
   SpecstreamOptions,
   TavilyOptions,
 };
-export { createParallel, createBrave, createAutom, createCloro, createContext, createExa, createFirecrawl, createGoogle, createJina, createKeenable, createOutcrawl, createSearch1api, createSearxng, createSerpapi, createSerper, createSofya, createSpecstream, createTavily, createMonid, createNestdaddy, createTinyfish };
+export { createParallel, createBrave, createAutom, createCloro, createContext, createExa, createFirecrawl, createGoogle, createJina, createKeenable, createOutcrawl, createSearch1api, createSearxng, createSerpapi, createSerper, createSofya, createSpecstream, createTavily, createMonid, createNestdaddy, createTinyfish, createSearchapi };
