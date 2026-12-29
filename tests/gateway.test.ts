@@ -196,4 +196,30 @@ describe('configFromEnv', () => {
     const g = createGateway(configFromEnv({ SEARCH_SERVICE: 'bing,duckduckgo,search1api', SEARCH1API_KEY: 'k' }));
     expect(g.chain('search')).toEqual(['search1api']);
   });
+
+  it('wires GOOGLE_BASE_URL and GOOGLE_CSE_BASE_URL into providers.google for CSE-compatible drop-in endpoints', () => {
+    const withBase = configFromEnv({
+      GOOGLE_API_KEY: 'gk',
+      GOOGLE_BASE_URL: 'https://cse-proxy.example.com/customsearch/v1',
+    });
+    expect(withBase.providers.google).toEqual({
+      apiKey: 'gk',
+      cx: 'default',
+      gl: undefined,
+      hl: undefined,
+      baseUrl: 'https://cse-proxy.example.com/customsearch/v1',
+    });
+    const withAlias = configFromEnv({
+      GOOGLE_KEY: 'gk2',
+      GOOGLE_CX: 'cx2',
+      GOOGLE_CSE_BASE_URL: 'https://alt.example.com/customsearch/v1',
+    });
+    expect(withAlias.providers.google).toEqual({
+      apiKey: 'gk2',
+      cx: 'cx2',
+      gl: undefined,
+      hl: undefined,
+      baseUrl: 'https://alt.example.com/customsearch/v1',
+    });
+  });
 });

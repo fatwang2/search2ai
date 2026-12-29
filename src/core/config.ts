@@ -61,7 +61,7 @@ function bool(v: string | undefined): boolean | undefined {
  * 支持的环境变量:
  * - SEARCH_SERVICE / NEWS_SERVICE / CRAWL_SERVICE: 逗号分隔的 provider 顺序
  * - SEARCH1API_KEY(+SEARCH1API_SERVICE), TAVILY_KEY, BRAVE_KEY, EXA_KEY, SERPER_KEY, SERPAPI_KEY,
- *   GOOGLE_KEY + GOOGLE_CX, SEARXNG_BASE_URL, OUTCRAWL_KEY, CLORO_KEY, AUTOM_KEY, SPECSTREAM_KEY, SOFYA_KEY, TINYFISH_KEY, JINA_KEY, FIRECRAWL_KEY / FIRECRAWL_BASE_URL
+ *   GOOGLE_KEY + GOOGLE_CX (+ optional GOOGLE_BASE_URL / GOOGLE_CSE_BASE_URL), SEARXNG_BASE_URL, OUTCRAWL_KEY, CLORO_KEY, AUTOM_KEY, SPECSTREAM_KEY, SOFYA_KEY, TINYFISH_KEY, JINA_KEY, FIRECRAWL_KEY / FIRECRAWL_BASE_URL
  *   (以上 *_KEY 也接受 *_API_KEY 写法)
  * - MONID_API_KEY
  * - NESTDADDY_KEY
@@ -108,7 +108,16 @@ export function configFromEnv(env: Env): GatewayConfig {
 
   const googleKey = pick(env, 'GOOGLE_KEY', 'GOOGLE_API_KEY');
   const googleCx = pick(env, 'GOOGLE_CX', 'GOOGLE_CSE_ID');
-  if (googleKey && googleCx) providers.google = { apiKey: googleKey, cx: googleCx, gl, hl };
+  const googleBase = pick(env, 'GOOGLE_BASE_URL', 'GOOGLE_CSE_BASE_URL');
+  if (googleKey && (googleCx || googleBase)) {
+    providers.google = {
+      apiKey: googleKey,
+      cx: googleCx ?? 'default',
+      gl,
+      hl,
+      ...(googleBase ? { baseUrl: googleBase } : {}),
+    };
+  }
 
   const searxng = pick(env, 'SEARXNG_BASE_URL');
   if (searxng) providers.searxng = { baseUrl: searxng, language: hl };
