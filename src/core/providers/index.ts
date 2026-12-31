@@ -18,6 +18,7 @@ import { createOutcrawl, type OutcrawlOptions } from './outcrawl.ts';
 import { createSearch1api, type Search1apiOptions } from './search1api.ts';
 import { createSearchapi, type SearchapiOptions } from './searchapi.ts';
 import { createSearxng, type SearxngOptions } from './searxng.ts';
+import { createSerpBase, type SerpBaseOptions } from './serpbase.ts';
 import { createSerpapi, type SerpapiOptions } from './serpapi.ts';
 import { createSerper, type SerperOptions } from './serper.ts';
 import { createSofya, type SofyaOptions } from './sofya.ts';
@@ -50,6 +51,7 @@ export interface ProviderOptionsMap {
   tinyfish: TinyfishOptions;
   searchapi: SearchapiOptions;
   olostep: OlostepOptions;
+  serpbase: SerpBaseOptions;
 }
 
 export type ProviderName = keyof ProviderOptionsMap;
@@ -80,6 +82,7 @@ export const providerFactories: Factories = {
   tinyfish: createTinyfish,
   searchapi: createSearchapi,
   olostep: createOlostep,
+  serpbase: createSerpBase,
 };
 
 /** 未显式指定链时的默认优先级(只取已配置的) */
@@ -107,6 +110,7 @@ export const defaultPriority: ProviderName[] = [
   'parallel',
   'monid',
   'context',
+  'serpbase',
 ];
 
 export function isProviderName(name: string): name is ProviderName {
@@ -148,10 +152,11 @@ export type {
   Search1apiOptions,
   SearchapiOptions,
   SearxngOptions,
+  SerpBaseOptions,
   SerpapiOptions,
   SerperOptions,
   SofyaOptions,
   SpecstreamOptions,
   TavilyOptions,
 };
-export { createParallel, createBrave, createAutom, createCloro, createContext, createExa, createFirecrawl, createGoogle, createJina, createKeenable, createOutcrawl, createSearch1api, createSearxng, createSerpapi, createSerper, createSofya, createSpecstream, createTavily, createMonid, createNestdaddy, createTinyfish, createSearchapi, createOlostep };
+export { createAutom, createBrave, createCloro, createContext, createExa, createFirecrawl, createGoogle, createJina, createKeenable, createMonid, createNestdaddy, createOutcrawl, createParallel, createSearch1api, createSearchapi, createSearxng, createSerpBase, createSerpapi, createSerper, createSofya, createSpecstream, createTavily, createTinyfish, createOlostep };

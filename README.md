@@ -166,6 +166,7 @@ Configure only the services you want to use. Keys usually come from the provider
 | `parallel` | ✓ | — | Opt-in | No key; list `parallel` in `SEARCH_SERVICE`, and in `CRAWL_SERVICE` for page extraction |
 | [`monid`](https://docs.monid.ai) | ✓ | — | — | `MONID_API_KEY` |
 | `context` | ✓ | — | — | `CONTEXT_DEV_API_KEY` |
+| `serpbase` | ✓ | — | — | `SERPBASE_API_KEY` |
 
 Set `MONID_API_KEY` to enable Google web search through Monid. If you set an explicit search chain, include `monid` in `SEARCH_SERVICE` to use it.
 

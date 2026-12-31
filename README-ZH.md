@@ -166,6 +166,7 @@ export default app;
 | `parallel` | ✓ | — | 需显式开启 | 免 key；把 `parallel` 写进 `SEARCH_SERVICE`，正文抓取再写进 `CRAWL_SERVICE` |
 | [`monid`](https://docs.monid.ai) | ✓ | — | — | `MONID_API_KEY` |
 | `context` | ✓ | — | — | `CONTEXT_DEV_API_KEY` |
+| `serpbase` | ✓ | — | — | `SERPBASE_API_KEY` |
 
 设置 `MONID_API_KEY` 即可通过 Monid 使用 Google 网页搜索。如果显式配置了搜索链，请在 `SEARCH_SERVICE` 中加入 `monid`。
 

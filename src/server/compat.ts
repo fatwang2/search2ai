@@ -285,7 +285,7 @@ function makePlan(gateway: Gateway, protocol: ClientProtocol, path: string, body
 
   return { ...plan, async run(provider, signal) {
     const translated = { ...request, providers: [provider] };
-    if (translated.search_language_filter && !['search1api', 'searxng', 'serper', 'brave', 'google', 'searchapi'].includes(provider)) {
+    if (translated.search_language_filter && !['search1api', 'searxng', 'serper', 'brave', 'google', 'searchapi', 'serpbase'].includes(provider)) {
       delete translated.search_language_filter;
       ignored.add('language');
     }
@@ -293,7 +293,7 @@ function makePlan(gateway: Gateway, protocol: ClientProtocol, path: string, body
       if (translated.search_after_date_filter) { delete translated.search_after_date_filter; ignored.add(afterField); }
       if (translated.search_before_date_filter) { delete translated.search_before_date_filter; ignored.add(beforeField); }
     }
-    if (translated.country && !['tavily', 'serper', 'google', 'brave', 'nestdaddy', 'tinyfish', 'searchapi'].includes(provider)) {
+    if (translated.country && !['tavily', 'serper', 'google', 'brave', 'nestdaddy', 'tinyfish', 'searchapi', 'serpbase'].includes(provider)) {
       delete translated.country;
       ignored.add('country');
     }
