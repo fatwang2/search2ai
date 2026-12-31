@@ -96,6 +96,21 @@ describe('createGateway', () => {
     expect(r.warnings?.[0]).toMatchObject({ provider: 'gateway', code: 'not_configured' });
   });
 
+  it.each(['search', 'news'] as const)('keeps cached %s content within the requested page budget', async (op) => {
+    const content = 'x'.repeat(100);
+    const { fetch, calls } = mockFetch(() => s1([{ title: 'A', link: 'https://a.com', snippet: '', content }]));
+    const g = createGateway({ providers: { search1api: { apiKey: 's' } }, fetch, cacheTtlSeconds: 60 });
+    const small = { query: 'x', max_tokens_per_page: 5 };
+
+    expect((await g[op](small)).results[0].content).toHaveLength(20);
+    expect((await g[op]({ query: 'x' })).results[0].content).toBe(content);
+    expect((await g[op]({ query: 'x', max_tokens_per_page: 10 })).results[0].content).toHaveLength(40);
+    const hit = await g[op](small);
+    expect(hit.cached).toBe(true);
+    expect(hit.results[0].content).toHaveLength(20);
+    expect(calls).toHaveLength(3);
+  });
+
   it('caches responses when cacheTtlSeconds is set', async () => {
     const { fetch, calls } = mockFetch(() => s1([{ title: 'A', link: 'https://a.com', snippet: '' }]));
     const g = createGateway({ providers: { search1api: { apiKey: 's' } }, fetch, cacheTtlSeconds: 60 });
